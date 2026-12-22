@@ -3057,7 +3057,10 @@ async function startServer() {
   process.on('SIGINT', shutdown);
 }
 
-if (process.env.NAFTAL_NO_LISTEN !== '1' && process.env.VERCEL !== '1') {
+const isDirectExecution =
+  typeof process.argv[1] === 'string' && path.resolve(process.argv[1]) === __filename;
+
+if (isDirectExecution && process.env.NAFTAL_NO_LISTEN !== '1' && process.env.VERCEL !== '1') {
   startServer().catch((err) => {
     console.error('Failed to start NAFTAL SERVICE server:', err);
     process.exit(1);

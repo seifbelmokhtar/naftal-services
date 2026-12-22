@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { isRouteAllowedForRole, useStore } from '../context/StoreContext';
 import { useLanguage } from '../context/LanguageContext';
 import { trProfil, trRole } from '../i18n/domain';
-import { getCanonicalRoleKey } from '../utils/rbac';
+import { getCanonicalRoleKey, isStaffRole } from '../utils/rbac';
 import { Route } from '../types';
 import { BrandLogo } from './BrandLogo';
 
@@ -116,7 +116,7 @@ export const PublicShell: React.FC<{ children: React.ReactNode }> = ({ children 
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <LanguageToggleButton variant="navy" />
-            {user.role !== 'Livreur' && (
+            {user.role !== 'Livreur' && !isStaffRole(user.role) && (
               <button
                 type="button"
                 onClick={() => navigate('panier')}
@@ -227,7 +227,7 @@ export const PublicShell: React.FC<{ children: React.ReactNode }> = ({ children 
                 {label}
               </button>
             ))}
-            {user.role !== 'Livreur' && (
+            {user.role !== 'Livreur' && !isStaffRole(user.role) && (
               <button
                 type="button"
                 onClick={() => navigate('panier')}
@@ -292,7 +292,7 @@ export const PublicShell: React.FC<{ children: React.ReactNode }> = ({ children 
 
 export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { route, user, unreadNotificationsCount, go, logoutUser } = useStore();
-  const { lang, t } = useLanguage();
+  const { lang, pick, t } = useLanguage();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   useEffect(() => {
@@ -312,7 +312,13 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       heading: t('grpMain'),
       items: [
         ['dashboard', 'dashboard', t('sideDashboard')],
-        ['catalogue', 'inventory_2', t('sideCatalog')],
+        [
+          'catalogue',
+          'inventory_2',
+          isStaffRole(user.role)
+            ? pick('Gestion du catalogue', 'إدارة الكتالوج')
+            : t('sideCatalog'),
+        ],
         [
           'notifications',
           'notifications',
@@ -415,6 +421,8 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 {visibleItems.map(([id, icon, label]) => {
                   const active =
                     route === id ||
+                    (id === 'catalogue' &&
+                      (route === 'produit-detail' || route === 'produit-form')) ||
                     (id === 'commandes' && (route === 'commande-detail' || route === 'facture'));
                   return (
                     <button

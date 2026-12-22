@@ -20,6 +20,7 @@ import { translate } from '../i18n/translations';
 import {
   filterNotificationsForUser,
   isRouteAllowedForRole,
+  isStaffRole,
   INTERNAL_ROUTES,
 } from '../utils/rbac';
 
@@ -145,6 +146,8 @@ function createVisitorState(): PersistedState {
 interface StoreContextValue extends PersistedState {
   route: Route;
   selectedProductId: number;
+  productEditMode: boolean;
+  setProductEditMode: (editing: boolean) => void;
   selectedOrderId: string;
   catalogCategory: string;
   catalogQuery: string;
@@ -159,7 +162,10 @@ interface StoreContextValue extends PersistedState {
   localites: LocaliteClient[];
   depots: DepotStation[];
   hasPermission: (permKey: string) => boolean;
-  go: (route: Route, options?: { productId?: number; orderId?: string; category?: string }) => void;
+  go: (
+    route: Route,
+    options?: { productId?: number; orderId?: string; category?: string; edit?: boolean }
+  ) => void;
   setCatalogCategory: (cat: string) => void;
   setCatalogQuery: (q: string) => void;
   setOrderFilter: (status: string) => void;
@@ -210,6 +216,7 @@ interface StoreContextValue extends PersistedState {
     productId: number,
     patch: Partial<Pick<Product, 'nom' | 'prix' | 'unite' | 'cat' | 'sub' | 'desc'>>
   ) => Promise<void>;
+  deleteProduct: (productId: number) => Promise<boolean>;
   addCategory: (nom: string, subs: string) => Promise<void>;
   addUser: (payload: Omit<UserAccount, 'id' | 'actif'>) => Promise<{ ok: boolean; error?: string }>;
   toggleUserActive: (userId: number) => Promise<void>;
@@ -266,6 +273,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return initialHash.route;
   });
   const [selectedProductId, setSelectedProductId] = useState<number>(initialHash.productId ?? 1);
+  const [productEditMode, setProductEditMode] = useState<boolean>(false);
   const [selectedOrderId, setSelectedOrderId] = useState<string>(
     initialHash.orderId ?? 'CMD-2026-0411'
   );
@@ -428,13 +436,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const go = useCallback(
     (
       nextRoute: Route,
-      options?: { productId?: number; orderId?: string; category?: string }
+      options?: { productId?: number; orderId?: string; category?: string; edit?: boolean }
     ) => {
       const targetProdId = options?.productId ?? selectedProductId;
       const targetOrdId = options?.orderId ?? selectedOrderId;
       if (options?.productId !== undefined) setSelectedProductId(options.productId);
       if (options?.orderId !== undefined) setSelectedOrderId(options.orderId);
       if (options?.category !== undefined) setCatalogCategory(options.category);
+      setProductEditMode(Boolean(nextRoute === 'produit-detail' && options?.edit));
 
       if (INTERNAL_ROUTES.includes(nextRoute) && !data.user.authenticated) {
         const lang = getStoredLang();
@@ -513,6 +522,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const addToCart = useCallback(
     (productId: number, qty = 1) => {
       const lang = getStoredLang();
+      if (data.user.authenticated && isStaffRole(data.user.role)) {
+        showToast(translate(lang, 'toastStaffCannotShop'), 'warning');
+        return;
+      }
       if (data.user.authenticated && data.user.role === 'Livreur') {
         showToast(translate(lang, 'toastRoleLimited', { role: trRole(data.user.role, lang) }), 'warning');
         return;
@@ -545,6 +558,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const buyNow = useCallback(
     (productId: number, qty = 1) => {
       const lang = getStoredLang();
+      if (data.user.authenticated && isStaffRole(data.user.role)) {
+        showToast(translate(lang, 'toastStaffCannotShop'), 'warning');
+        return;
+      }
       if (data.user.authenticated && data.user.role === 'Livreur') {
         showToast(translate(lang, 'toastRoleLimited', { role: trRole(data.user.role, lang) }), 'warning');
         return;
@@ -1090,6 +1107,36 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [apiFetch, applyServerState, showToast]
   );
 
+  const deleteProduct = useCallback(
+    async (productId: number): Promise<boolean> => {
+      const lang = getStoredLang();
+      try {
+        const { ok, body } = await apiFetch<{
+          ok: boolean;
+          message?: string;
+          state?: Partial<PersistedState>;
+        }>(`/api/products/${productId}`, {
+          method: 'DELETE',
+        });
+        if (!ok) {
+          showToast(body.message || 'Suppression refusée.', 'error');
+          return false;
+        }
+        if (body.state) applyServerState(body.state);
+        setData((prev) => ({
+          ...prev,
+          cart: prev.cart.filter((c) => c.productId !== productId),
+        }));
+        showToast(translate(lang, 'toastProductDeleted'));
+        return true;
+      } catch {
+        showToast('Erreur réseau.', 'error');
+        return false;
+      }
+    },
+    [apiFetch, applyServerState, showToast]
+  );
+
   const addCategory = useCallback(
     async (nom: string, subs: string) => {
       const lang = getStoredLang();
@@ -1542,6 +1589,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         ...data,
         route,
         selectedProductId,
+        productEditMode,
+        setProductEditMode,
         selectedOrderId,
         catalogCategory,
         catalogQuery,
@@ -1587,6 +1636,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         markAllNotificationsRead,
         addProduct,
         updateProduct,
+        deleteProduct,
         addCategory,
         addUser,
         toggleUserActive,

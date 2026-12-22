@@ -158,6 +158,73 @@ try {
     assert.ok(dl.raw.includes('CREATE TABLE IF NOT EXISTS'));
   });
 
+  await check('Catalog CRUD (add/edit/delete) works for Admin & Commercial and blocks Client/Livreur', async () => {
+    const createRes = await reqJson('POST', '/api/products', {
+      token: tokens['ADM-2278'],
+      body: {
+        ref: 'TEST-CRUD-99',
+        nom: 'Produit Test CRUD',
+        cat: 'Lubrifiants',
+        sub: 'Huiles moteur',
+        prix: 4500,
+        unite: 'Bidon 5L',
+        stock: 10,
+        desc: 'Fiche temporaire de vérification CRUD.',
+      },
+    });
+    assert.equal(createRes.status, 201);
+    const createdId = createRes.data.product.id;
+
+    assert.equal(
+      (
+        await reqJson('PATCH', `/api/products/${createdId}`, {
+          token: tokens.N7619,
+          body: { prix: 1 },
+        })
+      ).status,
+      403
+    );
+    assert.equal(
+      (
+        await reqJson('DELETE', `/api/products/${createdId}`, {
+          token: tokens['LIV-01'],
+        })
+      ).status,
+      403
+    );
+
+    const patchRes = await reqJson('PATCH', `/api/products/${createdId}`, {
+      token: tokens['EMP-2278'],
+      body: {
+        nom: 'Produit Test Modifié',
+        cat: 'Liquides',
+        sub: 'Refroidissement',
+        prix: 5200,
+        unite: 'Bidon 4L',
+        desc: 'Fiche modifiée par agent commercial.',
+      },
+    });
+    assert.equal(patchRes.status, 200);
+    assert.equal(patchRes.data.product.nom, 'Produit Test Modifié');
+    assert.equal(patchRes.data.product.cat, 'Liquides');
+    assert.equal(patchRes.data.product.sub, 'Refroidissement');
+    assert.equal(patchRes.data.product.prix, 5200);
+
+    const delRes = await reqJson('DELETE', `/api/products/${createdId}`, {
+      token: tokens['ADM-2278'],
+    });
+    assert.equal(delRes.status, 200);
+    assert.equal(delRes.data.deletedId, createdId);
+    assert.equal(
+      (
+        await reqJson('DELETE', `/api/products/${createdId}`, {
+          token: tokens['ADM-2278'],
+        })
+      ).status,
+      404
+    );
+  });
+
   await check('Built dist/ contains SPA entry and static assets', async () => {
     assert.ok(fs.existsSync(path.resolve(process.cwd(), 'dist', 'index.html')));
     assert.ok(fs.existsSync(path.resolve(process.cwd(), 'dist', 'favicon.ico')));

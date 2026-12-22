@@ -1960,6 +1960,23 @@ export function createNaftalApp(initialStore?: ServerStoreState): {
       return;
     }
     const body = req.body && typeof req.body === 'object' ? req.body : {};
+    if (body.nom !== undefined) {
+      const nom = cleanText(body.nom, 180);
+      if (nom.length < 2) {
+        res.status(400).json({ ok: false, message: 'Nom du produit invalide.' });
+        return;
+      }
+      prod.nom = nom;
+    }
+    if (body.cat !== undefined) {
+      const cat = cleanText(body.cat, 100);
+      if (!cat) {
+        res.status(400).json({ ok: false, message: 'Catégorie invalide.' });
+        return;
+      }
+      prod.cat = cat;
+    }
+    if (body.sub !== undefined) prod.sub = cleanText(body.sub, 120) || prod.sub;
     if (body.prix !== undefined) {
       const prix = Number(body.prix);
       if (!Number.isFinite(prix) || prix < 1) {
@@ -1970,9 +1987,32 @@ export function createNaftalApp(initialStore?: ServerStoreState): {
     }
     if (body.unite !== undefined) prod.unite = cleanText(body.unite, 40) || prod.unite;
     if (body.desc !== undefined) prod.desc = cleanText(body.desc, 600) || prod.desc;
-    pushAudit(caller, 'Modification produit', prod.ref, `Tarif / fiche mis à jour.`);
+    pushAudit(caller, 'Modification produit', prod.ref, `${prod.nom} (${prod.prix} DA) mis à jour.`);
     saveServerState(store);
     res.json({ ok: true, product: prod, state: buildScopedPortalState(store, caller) });
+  });
+
+  app.delete('/api/products/:id', (req: Request, res: Response) => {
+    const caller = requireAuth(req, res, ['Administrateur', 'Employé commercial']);
+    if (!caller) return;
+    if (!hasRolePermission(store, caller.role, 'gerer_catalogue')) {
+      res.status(403).json({ ok: false, message: 'Permission « gerer_catalogue » requise.' });
+      return;
+    }
+    const targetId = Number(req.params.id);
+    if (!Number.isInteger(targetId) || targetId <= 0) {
+      res.status(400).json({ ok: false, message: 'Identifiant produit invalide.' });
+      return;
+    }
+    const idx = store.products.findIndex((p) => p.id === targetId);
+    if (idx === -1) {
+      res.status(404).json({ ok: false, message: 'Produit introuvable.' });
+      return;
+    }
+    const [removed] = store.products.splice(idx, 1);
+    pushAudit(caller, 'Suppression produit', removed.ref, `${removed.nom} supprimé du catalogue.`);
+    saveServerState(store);
+    res.json({ ok: true, deletedId: removed.id, state: buildScopedPortalState(store, caller) });
   });
 
   app.post('/api/suppliers', (req: Request, res: Response) => {

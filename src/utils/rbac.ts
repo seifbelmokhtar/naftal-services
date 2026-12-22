@@ -92,6 +92,9 @@ export function isRouteAllowedForRole(role: UserRole, route: Route): boolean {
   }
 
   if (publicRoutes.includes(route)) {
+    if (isStaffRole(role) && route === 'panier') {
+      return false;
+    }
     if (role === 'Client' && ['localites', 'depots', 'schema'].includes(route)) {
       return false;
     }

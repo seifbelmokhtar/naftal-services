@@ -878,6 +878,11 @@ export const TRANSLATIONS = {
   },
   toastProductAdded: { fr: 'Produit ajouté au catalogue.', ar: 'تمت إضافة المنتج إلى الكتالوج.' },
   toastProductUpdated: { fr: 'Fiche produit mise à jour.', ar: 'تم تحديث بطاقة المنتج.' },
+  toastProductDeleted: { fr: 'Produit supprimé du catalogue.', ar: 'تم حذف المنتج من الكتالوج.' },
+  toastStaffCannotShop: {
+    fr: "L'espace de gestion est réservé à l'administration du catalogue (ajout, modification, suppression), pas à l'achat.",
+    ar: 'فضاء الإدارة مخصص لتسيير الكتالوج (إضافة، تعديل، حذف) وليس للشراء.',
+  },
   toastCategoryAdded: { fr: 'Catégorie "{nom}" ajoutée.', ar: 'تمت إضافة الفئة "{nom}".' },
   toastUserCreated: { fr: 'Utilisateur {name} créé.', ar: 'تم إنشاء حساب المستخدم {name}.' },
   toastLastAdminDisable: {

@@ -23,6 +23,7 @@ import {
   filterOrdersForUser,
   filterPaymentsForUser,
   getCanonicalRoleKey,
+  isStaffRole,
 } from '../utils/rbac';
 
 export const DashboardView: React.FC = () => {
@@ -149,6 +150,14 @@ export const DashboardView: React.FC = () => {
           >
             {pick('Voir mes tournées', 'عرض جولات التوصيل')}
           </button>
+        ) : isStaffRole(user.role) ? (
+          <button
+            type="button"
+            onClick={() => go('catalogue')}
+            className="w-full sm:w-auto px-6 py-2.5 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-[14px] font-semibold hover:brightness-95 whitespace-nowrap cursor-pointer transition"
+          >
+            {pick('Gérer le catalogue', 'إدارة الكتالوج')}
+          </button>
         ) : (
           <button
             type="button"
@@ -171,6 +180,7 @@ export const DashboardView: React.FC = () => {
           </div>
           <div className="flex flex-wrap gap-2">
             {[
+              [pick('Gestion du catalogue', 'إدارة الكتالوج'), 'catalogue'],
               [t('sideUsers'), 'utilisateurs'],
               [t('sideRoles'), 'roles'],
               [t('sideAudit'), 'journal'],
@@ -544,13 +554,15 @@ export const CommandesView: React.FC = () => {
             {pick('Suivi et validation des commandes.', 'متابعة والمصادقة على الطلبيات.')}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => go(cartCount > 0 ? 'panier' : 'catalogue')}
-          className="w-full sm:w-auto px-6 py-2.5 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-[14px] font-semibold hover:brightness-95 whitespace-nowrap cursor-pointer"
-        >
-          {pick('+ Nouvelle commande', '+ طلبية جديدة')}
-        </button>
+        {!isStaffRole(user.role) && user.role !== 'Livreur' && (
+          <button
+            type="button"
+            onClick={() => go(cartCount > 0 ? 'panier' : 'catalogue')}
+            className="w-full sm:w-auto px-6 py-2.5 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-[14px] font-semibold hover:brightness-95 whitespace-nowrap cursor-pointer"
+          >
+            {pick('+ Nouvelle commande', '+ طلبية جديدة')}
+          </button>
+        )}
       </div>
 
       <div className="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-4 flex flex-wrap items-center gap-3">

@@ -13,7 +13,8 @@ import {
 } from '../i18n/domain';
 import { BrandLogo } from '../components/BrandLogo';
 import { ProductPhoto } from '../components/ProductPhoto';
-import { PublicShell } from '../components/Shells';
+import { AppShell, PublicShell } from '../components/Shells';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { StatusBadge } from '../components/StatusBadge';
 import { getCategoryImage } from '../data/productImages';
 import { PROFILE_LOGIN_PRESETS } from '../data/accountsSeed';
@@ -25,7 +26,7 @@ import {
 } from '../components/FormControls';
 import { FieldSchema, useSmartForm } from '../hooks/useSmartForm';
 import { sanitizeByRule, validateField } from '../utils/validation';
-import { filterOrdersForUser } from '../utils/rbac';
+import { filterOrdersForUser, isStaffRole } from '../utils/rbac';
 
 const CATEGORY_CARDS = [
   {
@@ -445,9 +446,18 @@ export const CatalogueView: React.FC = () => {
     setCatalogCategory,
     setCatalogQuery,
     addToCart,
+    deleteProduct,
     go,
   } = useStore();
   const { lang, pick, fmtDA, t } = useLanguage();
+  const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null);
+
+  const staffMode = user.authenticated && isStaffRole(user.role);
+  const canManageCatalog = hasPermission('gerer_catalogue');
+  const Shell = staffMode ? AppShell : PublicShell;
+
+  const deleteTarget =
+    deleteTargetId !== null ? products.find((p) => p.id === deleteTargetId) ?? null : null;
 
   const categoryTabs = ['Toutes', ...categories.map((c) => c.nom)];
   const filtered = products.filter(
@@ -460,35 +470,59 @@ export const CatalogueView: React.FC = () => {
   );
 
   return (
-    <PublicShell>
+    <Shell>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0">
           <h1 className="font-headline text-2xl sm:text-[32px] font-bold text-brand-navy">
-            {pick(`Catalogue des produits (${filtered.length})`, `كتالوج المنتجات (${filtered.length})`)}
+            {staffMode
+              ? pick(
+                  `Gestion du catalogue (${filtered.length})`,
+                  `إدارة الكتالوج والمنتجات (${filtered.length})`
+                )
+              : pick(
+                  `Catalogue des produits (${filtered.length})`,
+                  `كتالوج المنتجات (${filtered.length})`
+                )}
           </h1>
           <p className="font-body text-[13px] sm:text-[14px] text-light-on-surface-variant">
-            {pick('Inventaire officiel CDS 2278 · Compte actif :', 'المخزون الرسمي CDS 2278 · الحساب النشط :')}{' '}
-            {user.name}
-            {user.code ? (
+            {staffMode
+              ? pick(
+                  'Espace d’administration CDS 2278 : ajoutez, modifiez ou supprimez des produits. Aucune fonction d’achat dans l’espace de gestion.',
+                  'فضاء الإدارة CDS 2278: إضافة أو تعديل أو حذف منتجات الكتالوج. لا توجد خاصية شراء في فضاء الإدارة.'
+                )
+              : pick(
+                  'Inventaire officiel CDS 2278 · Compte actif :',
+                  'المخزون الرسمي CDS 2278 · الحساب النشط :'
+                )}
+            {!staffMode && (
               <>
                 {' '}
-                (<span dir="ltr">{user.code}</span>)
+                {user.name}
+                {user.code ? (
+                  <>
+                    {' '}
+                    (<span dir="ltr">{user.code}</span>)
+                  </>
+                ) : null}
+                .
               </>
-            ) : null}
-            .
+            )}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          {hasPermission('gerer_catalogue') && (
+          {canManageCatalog && (
             <button
               type="button"
               onClick={() => go('produit-form')}
-              className="flex-1 sm:flex-initial px-4 py-2.5 rounded border border-brand-navy text-brand-navy font-label text-[13px] font-semibold hover:bg-brand-navy hover:text-light-on-primary whitespace-nowrap cursor-pointer transition-colors"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-[13px] font-semibold hover:brightness-95 whitespace-nowrap cursor-pointer transition"
             >
-              {pick('+ Ajouter un produit', '+ إضافة منتج')}
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                add
+              </span>
+              <span>{pick('Ajouter un produit', 'إضافة منتج')}</span>
             </button>
           )}
-          {user.role !== 'Livreur' && (
+          {!staffMode && user.role !== 'Livreur' && (
             <button
               type="button"
               onClick={() => go('panier')}
@@ -626,7 +660,7 @@ export const CatalogueView: React.FC = () => {
                     {p.desc}
                   </p>
                 </div>
-                <div className="pt-3 border-t border-light-outline-variant flex items-center justify-between gap-2">
+                <div className="pt-3 border-t border-light-outline-variant flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <span className="font-mono text-[15px] font-bold text-brand-navy tabular-nums">
                       {fmtDA(p.prix)}
@@ -635,15 +669,51 @@ export const CatalogueView: React.FC = () => {
                       / {trUnit(p.unite, lang)}
                     </span>
                   </div>
-                  {user.role !== 'Livreur' && (
-                    <button
-                      type="button"
-                      disabled={p.stock <= 0}
-                      onClick={() => addToCart(p.id, 1)}
-                      className="px-4 py-2 rounded bg-brand-navy text-light-on-primary font-label text-[12px] font-semibold hover:bg-light-primary disabled:opacity-50 whitespace-nowrap cursor-pointer transition-colors"
-                    >
-                      {pick('+ Panier', '+ السلة')}
-                    </button>
+                  {staffMode ? (
+                    canManageCatalog ? (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => go('produit-detail', { productId: p.id, edit: true })}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded border border-brand-navy text-brand-navy font-label text-[12px] font-semibold hover:bg-brand-navy hover:text-light-on-primary whitespace-nowrap cursor-pointer transition-colors"
+                        >
+                          <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                            edit
+                          </span>
+                          <span>{pick('Modifier', 'تعديل')}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTargetId(p.id)}
+                          aria-label={pick(`Supprimer ${p.nom}`, `حذف ${p.nom}`)}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded border border-light-error text-light-error font-label text-[12px] font-semibold hover:bg-light-error hover:text-light-on-error whitespace-nowrap cursor-pointer transition-colors"
+                        >
+                          <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                            delete
+                          </span>
+                          <span>{pick('Supprimer', 'حذف')}</span>
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => go('produit-detail', { productId: p.id })}
+                        className="px-3.5 py-1.5 rounded border border-brand-navy text-brand-navy font-label text-[12px] font-semibold hover:bg-brand-navy hover:text-light-on-primary whitespace-nowrap cursor-pointer transition-colors"
+                      >
+                        {pick('Consulter', 'عرض')}
+                      </button>
+                    )
+                  ) : (
+                    user.role !== 'Livreur' && (
+                      <button
+                        type="button"
+                        disabled={p.stock <= 0}
+                        onClick={() => addToCart(p.id, 1)}
+                        className="px-4 py-2 rounded bg-brand-navy text-light-on-primary font-label text-[12px] font-semibold hover:bg-light-primary disabled:opacity-50 whitespace-nowrap cursor-pointer transition-colors"
+                      >
+                        {pick('+ Panier', '+ السلة')}
+                      </button>
+                    )
                   )}
                 </div>
               </div>
@@ -651,7 +721,29 @@ export const CatalogueView: React.FC = () => {
           ))}
         </div>
       )}
-    </PublicShell>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        tone="danger"
+        title={pick('Supprimer ce produit ?', 'حذف هذا المنتج؟')}
+        description={
+          deleteTarget
+            ? pick(
+                `La référence ${deleteTarget.ref} (${deleteTarget.nom}) sera définitivement supprimée du catalogue.`,
+                `سيتم حذف المرجع ${deleteTarget.ref} (${deleteTarget.nom}) نهائياً من الكتالوج.`
+              )
+            : ''
+        }
+        confirmLabel={pick('Supprimer définitivement', 'حذف نهائي')}
+        onCancel={() => setDeleteTargetId(null)}
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          const id = deleteTarget.id;
+          setDeleteTargetId(null);
+          await deleteProduct(id);
+        }}
+      />
+    </Shell>
   );
 };
 
@@ -659,24 +751,37 @@ export const ProduitDetailView: React.FC = () => {
   const {
     user,
     products,
+    categories,
     reviews,
     selectedProductId,
+    productEditMode,
+    setProductEditMode,
     hasPermission,
     addToCart,
     buyNow,
     updateProduct,
+    deleteProduct,
     addReview,
     go,
   } = useStore();
   const { lang, pick, fmtDA } = useLanguage();
   const product = products.find((p) => p.id === selectedProductId) ?? products[0];
+  const staffMode = user.authenticated && isStaffRole(user.role);
+  const Shell = staffMode ? AppShell : PublicShell;
+
   const [qtyStr, setQtyStr] = useState<string>('1');
   const [qtyError, setQtyError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [revRating, setRevRating] = useState<number>(5);
 
-  const editSchema = useMemo<Record<'prix' | 'unite' | 'desc', FieldSchema>>(
+  const editSchema = useMemo<
+    Record<'nom' | 'cat' | 'sub' | 'prix' | 'unite' | 'desc', FieldSchema>
+  >(
     () => ({
+      nom: { rule: 'entityName', options: { maxLength: 180, label: pick('Nom du produit', 'اسم المنتج') } },
+      cat: { rule: 'entityName', options: { maxLength: 100, label: pick('Catégorie', 'الفئة') } },
+      sub: { rule: 'entityName', options: { required: false, maxLength: 120, label: pick('Sous-catégorie', 'الفئة الفرعية') } },
       prix: { rule: 'amount', options: { min: 1, max: 100000000, label: pick('Prix unitaire', 'سعر الوحدة') } },
       unite: { rule: 'entityName', options: { maxLength: 40, label: pick('Unité', 'الوحدة') } },
       desc: { rule: 'requiredText', options: { minLength: 3, maxLength: 600, label: pick('Description', 'الوصف') } },
@@ -685,6 +790,9 @@ export const ProduitDetailView: React.FC = () => {
   );
   const editForm = useSmartForm(
     {
+      nom: product?.nom ?? '',
+      cat: product?.cat ?? '',
+      sub: product?.sub ?? '',
       prix: String(product?.prix ?? 0),
       unite: product?.unite ?? '',
       desc: product?.desc ?? '',
@@ -700,39 +808,46 @@ export const ProduitDetailView: React.FC = () => {
   );
   const revForm = useSmartForm({ comment: '' }, revSchema);
 
+  const canEditCatalog = hasPermission('gerer_catalogue');
+
   useEffect(() => {
     if (product) {
       editForm.resetForm({
+        nom: product.nom,
+        cat: product.cat,
+        sub: product.sub,
         prix: String(product.prix),
         unite: product.unite,
         desc: product.desc,
       });
       setQtyStr('1');
       setQtyError(null);
-      setEditing(false);
+      setEditing(Boolean(productEditMode && canEditCatalog));
+      if (productEditMode) setProductEditMode(false);
     }
-  }, [product?.id]);
+  }, [product?.id, productEditMode, canEditCatalog]);
 
   if (!product) {
     return (
-      <PublicShell>
+      <Shell>
         <p>{pick('Produit introuvable.', 'المنتج غير موجود.')}</p>
-      </PublicShell>
+      </Shell>
     );
   }
 
-  const canEditCatalog = hasPermission('gerer_catalogue');
-
-  const handleSaveEdit = (e: React.FormEvent) => {
+  const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (editForm.isSubmitting) return;
     if (!editForm.validateAll()) return;
     editForm.setIsSubmitting(true);
     try {
-      updateProduct(product.id, {
+      await updateProduct(product.id, {
+        nom: editForm.values.nom.trim() || product.nom,
+        cat: editForm.values.cat.trim() || product.cat,
+        sub: editForm.values.sub.trim() || product.sub,
         prix: Math.max(1, Number(editForm.values.prix) || product.prix),
-        unite: editForm.values.unite || product.unite,
-        desc: editForm.values.desc || product.desc,
+        unite: editForm.values.unite.trim() || product.unite,
+        desc: editForm.values.desc.trim() || product.desc,
       });
       setEditing(false);
     } finally {
@@ -756,8 +871,8 @@ export const ProduitDetailView: React.FC = () => {
   };
 
   return (
-    <PublicShell>
-      <div className="flex items-center justify-between gap-4">
+    <Shell>
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <button
           type="button"
           onClick={() => go('catalogue')}
@@ -766,18 +881,39 @@ export const ProduitDetailView: React.FC = () => {
           <span className="material-symbols-outlined text-[16px] rtl-flip" aria-hidden="true">
             arrow_back
           </span>
-          <span>{pick('Catalogue', 'الكتالوج')}</span>
+          <span>
+            {staffMode
+              ? pick('Gestion du catalogue', 'إدارة الكتالوج')
+              : pick('Catalogue', 'الكتالوج')}
+          </span>
         </button>
         {canEditCatalog && (
-          <button
-            type="button"
-            onClick={() => setEditing((v) => !v)}
-            className="px-3.5 py-1.5 rounded border border-brand-navy text-brand-navy font-label text-[12px] font-semibold hover:bg-brand-navy hover:text-light-on-primary cursor-pointer transition-colors"
-          >
-            {editing
-              ? pick('Annuler modification', 'إلغاء التعديل')
-              : pick('Modifier tarif / fiche', 'تعديل السعر / البطاقة')}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setEditing((v) => !v)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded border border-brand-navy text-brand-navy font-label text-[12px] font-semibold hover:bg-brand-navy hover:text-light-on-primary cursor-pointer transition-colors"
+            >
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                {editing ? 'close' : 'edit'}
+              </span>
+              <span>
+                {editing
+                  ? pick('Annuler modification', 'إلغاء التعديل')
+                  : pick('Modifier le produit', 'تعديل المنتج')}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmDeleteOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded border border-light-error text-light-error font-label text-[12px] font-semibold hover:bg-light-error hover:text-light-on-error cursor-pointer transition-colors"
+            >
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                delete
+              </span>
+              <span>{pick('Supprimer', 'حذف المنتج')}</span>
+            </button>
+          </div>
         )}
       </div>
       <article className="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant overflow-hidden grid grid-cols-1 lg:grid-cols-12">
@@ -833,6 +969,47 @@ export const ProduitDetailView: React.FC = () => {
               noValidate
               className="pt-4 border-t border-light-outline-variant grid grid-cols-1 sm:grid-cols-2 gap-3 items-start"
             >
+              <div className="sm:col-span-2 flex flex-col gap-1">
+                <label htmlFor="edit-nom" className="font-label text-[12px] font-semibold">
+                  {pick('Nom du produit *', 'اسم المنتج *')}
+                </label>
+                <SmartInput
+                  id="edit-nom"
+                  type="text"
+                  maxLength={180}
+                  {...editForm.getFieldProps('nom')}
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label htmlFor="edit-cat" className="font-label text-[12px] font-semibold">
+                  {pick('Catégorie *', 'الفئة *')}
+                </label>
+                <select
+                  id="edit-cat"
+                  value={editForm.values.cat}
+                  onChange={(e) => editForm.setFieldValue('cat', e.target.value)}
+                  className="rounded bg-light-surface-container-low border border-light-outline-variant px-3 py-2 text-[14px]"
+                >
+                  {Array.from(
+                    new Set([...categories.map((c) => c.nom), editForm.values.cat].filter(Boolean))
+                  ).map((c) => (
+                    <option key={c} value={c}>
+                      {trCat(c, lang)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex flex-col gap-1">
+                <label htmlFor="edit-sub" className="font-label text-[12px] font-semibold">
+                  {pick('Sous-catégorie', 'الفئة الفرعية')}
+                </label>
+                <SmartInput
+                  id="edit-sub"
+                  type="text"
+                  maxLength={120}
+                  {...editForm.getFieldProps('sub')}
+                />
+              </div>
               <div className="flex flex-col gap-1">
                 <label htmlFor="edit-prix" className="font-label text-[12px] font-semibold">
                   {pick('Prix unitaire (DA) *', 'سعر الوحدة (د.ج) *')}
@@ -876,7 +1053,14 @@ export const ProduitDetailView: React.FC = () => {
                 />
                 <FieldFeedback error={editForm.touched.desc ? editForm.errors.desc : null} />
               </div>
-              <div className="sm:col-span-2 flex justify-end">
+              <div className="sm:col-span-2 flex flex-wrap justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditing(false)}
+                  className="px-4 py-2 rounded border border-light-outline-variant text-light-on-surface font-label text-[13px] font-semibold hover:bg-light-surface-container-low cursor-pointer"
+                >
+                  {pick('Annuler', 'إلغاء')}
+                </button>
                 <button
                   type="submit"
                   disabled={editForm.isSubmitting}
@@ -886,6 +1070,49 @@ export const ProduitDetailView: React.FC = () => {
                 </button>
               </div>
             </form>
+          ) : staffMode ? (
+            <div className="pt-6 border-t border-light-outline-variant flex flex-col gap-3">
+              <p className="text-[13px] text-light-on-surface-variant">
+                {pick(
+                  'Mode gestion : aucune option d’achat n’est affichée pour l’administration et les agents commerciaux.',
+                  'وضع الإدارة: لا تظهر خيارات الشراء لحساب الإدارة والأعوان التجاريين.'
+                )}
+              </p>
+              {canEditCatalog && (
+                <div className="flex flex-wrap gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setEditing(true)}
+                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded bg-brand-navy text-light-on-primary font-label text-[13px] font-semibold hover:bg-light-primary cursor-pointer transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                      edit
+                    </span>
+                    <span>{pick('Modifier la fiche', 'تعديل المنتج')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded border border-light-error text-light-error font-label text-[13px] font-semibold hover:bg-light-error hover:text-light-on-error cursor-pointer transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                      delete
+                    </span>
+                    <span>{pick('Supprimer le produit', 'حذف المنتج')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => go('produit-form')}
+                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-[13px] font-semibold hover:brightness-95 cursor-pointer transition"
+                  >
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                      add
+                    </span>
+                    <span>{pick('Ajouter un produit', 'إضافة منتج')}</span>
+                  </button>
+                </div>
+              )}
+            </div>
           ) : user.role === 'Livreur' ? (
             <div className="pt-6 border-t border-light-outline-variant text-[13px] text-light-on-surface-variant">
               {pick(
@@ -1055,7 +1282,24 @@ export const ProduitDetailView: React.FC = () => {
             ))}
         </div>
       </section>
-    </PublicShell>
+
+      <ConfirmDialog
+        open={confirmDeleteOpen}
+        tone="danger"
+        title={pick('Supprimer ce produit ?', 'حذف هذا المنتج؟')}
+        description={pick(
+          `La référence ${product.ref} (${product.nom}) sera définitivement supprimée du catalogue.`,
+          `سيتم حذف المرجع ${product.ref} (${product.nom}) نهائياً من الكتالوج.`
+        )}
+        confirmLabel={pick('Supprimer définitivement', 'حذف نهائي')}
+        onCancel={() => setConfirmDeleteOpen(false)}
+        onConfirm={async () => {
+          setConfirmDeleteOpen(false);
+          const ok = await deleteProduct(product.id);
+          if (ok) go('catalogue');
+        }}
+      />
+    </Shell>
   );
 };
 
@@ -1165,6 +1409,31 @@ export const PanierView: React.FC = () => {
       setOtpSubmitting(false);
     }
   };
+
+  if (user.authenticated && isStaffRole(user.role)) {
+    return (
+      <AppShell>
+        <section className="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-8 flex flex-col items-start gap-4">
+          <h1 className="font-headline text-2xl font-bold text-brand-navy">
+            {pick('Panier non disponible pour la gestion', 'سلة المشتريات غير متاحة لفضاء الإدارة')}
+          </h1>
+          <p className="font-body text-[14px] text-light-on-surface-variant">
+            {pick(
+              "L'espace de gestion (Administrateur / Employé commercial) permet d'ajouter, modifier et supprimer des produits du catalogue, et non de passer des achats.",
+              'فضاء الإدارة (المدير / العون التجاري) مخصص لإضافة وتعديل وحذف منتجات الكتالوج، وليس للشراء.'
+            )}
+          </p>
+          <button
+            type="button"
+            onClick={() => go('catalogue')}
+            className="px-5 py-2.5 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-[13px] font-semibold hover:brightness-95 cursor-pointer"
+          >
+            {pick('Ouvrir la gestion du catalogue', 'فتح إدارة الكتالوج')}
+          </button>
+        </section>
+      </AppShell>
+    );
+  }
 
   return (
     <PublicShell>

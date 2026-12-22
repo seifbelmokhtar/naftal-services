@@ -1,0 +1,2500 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { useStore } from '../context/StoreContext';
+import { useLanguage } from '../context/LanguageContext';
+import {
+  trAnnexe,
+  trCat,
+  trOrderMode,
+  trPaymentMethod,
+  trProfil,
+  trProfilePresetDesc,
+  trSubCat,
+  trUnit,
+} from '../i18n/domain';
+import { BrandLogo } from '../components/BrandLogo';
+import { ProductPhoto } from '../components/ProductPhoto';
+import { PublicShell } from '../components/Shells';
+import { StatusBadge } from '../components/StatusBadge';
+import { getCategoryImage } from '../data/productImages';
+import { PROFILE_LOGIN_PRESETS } from '../data/accountsSeed';
+import {
+  FieldFeedback,
+  getValidationInputClass,
+  PasswordStrengthMeter,
+  SmartInput,
+} from '../components/FormControls';
+import { FieldSchema, useSmartForm } from '../hooks/useSmartForm';
+import { sanitizeByRule, validateField } from '../utils/validation';
+import { filterOrdersForUser } from '../utils/rbac';
+
+const CATEGORY_CARDS = [
+  {
+    name: 'Lubrifiants',
+    icon: 'oil_barrel',
+    desc: 'Naftilia, Chelia, Tassilia, Tiska, Top Tec, Edge, Magnatec',
+    descAr: 'نفطيليا، شيلية، تاسيليا، تيسكا، توب تيك، إيدج، ماغناتيك',
+  },
+  {
+    name: 'Pneumatiques',
+    icon: 'tire_repair',
+    desc: 'Tourisme R13–R18, Continental, 4x4/SUV, Utilitaire, Poids Lourd',
+    descAr: 'سياحي R13–R18، كونتيننتال، دفع رباعي، نفعية، الوزن الثقيل',
+  },
+  {
+    name: 'GPL & Butane',
+    icon: 'propane_tank',
+    desc: 'Bouteilles B13 & 06 kg, Réchaud POP-1, Détendeurs, Polyvannes',
+    descAr: 'قوارير B13 و 06 كغ، موقد POP-1، منظمات الضغط والصمامات',
+  },
+  {
+    name: 'Batteries',
+    icon: 'battery_charging_full',
+    desc: 'Kits Batteries sèches 36 à 200 AH + Eau acidulée 1.28, Humide 63 AH',
+    descAr: 'أطقم بطاريات جافة 36 إلى 200 أمبير + ماء حمضي 1.28، سائلة 63 أمبير',
+  },
+  {
+    name: 'Liquides',
+    icon: 'water_drop',
+    desc: 'Glaceol G12/G13, Lave-glace, Shampoing auto, Eau déminéralisée',
+    descAr: 'غلاسيول G12/G13، سائل غسل الزجاج، شامبو السيارات، ماء منزوع المعادن',
+  },
+  {
+    name: 'Carburants',
+    icon: 'local_gas_station',
+    desc: 'Essence Sans Plomb & Gas Oil réseau S/S GD',
+    descAr: 'بنزين بدون رصاص ومازوت شبكة محطات S/S GD',
+  },
+];
+
+export const AccueilView: React.FC = () => {
+  const { products, localites, depots, navigateToLoginWithCode, go } = useStore();
+  const { lang, pick, fmtDA, t } = useLanguage();
+
+  return (
+    <PublicShell>
+      {/* Hero Banner */}
+      <section className="rounded-xl bg-brand-navy text-light-on-primary p-5 sm:p-8 lg:p-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-6 lg:gap-8">
+          <div className="lg:col-span-7 flex flex-col items-start gap-3 sm:gap-4 min-w-0">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded border border-light-secondary/30 bg-light-secondary-container text-light-on-secondary-container font-label text-[12px] font-semibold">
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                bolt
+              </span>
+              <span>{pick('Votre satisfaction, notre priorité', 'رضاكم هو أولويتنا')}</span>
+            </span>
+            <h1 className="font-headline text-3xl sm:text-[38px] lg:text-[44px] leading-tight font-bold text-light-on-primary text-balance">
+              {pick('NAFTAL SERVICE', 'نفطال سيرفيس — NAFTAL SERVICE')}
+            </h1>
+            <p className="font-body text-[14px] sm:text-[16px] leading-relaxed text-light-inverse-primary max-w-prose">
+              {pick(
+                "Portail commercial et logistique de l'annexe de Mostaganem (CDS 2278) : consultez les prix officiels, commandez avec confirmation OTP par e-mail et suivez vos livraisons vers les points de vente PVA, GL et stations S/S GD.",
+                'البوابة التجارية واللوجستية لملحقة مستغانم (CDS 2278): اطلع على الأسعار الرسمية، أرسل طلبياتك مع تأكيد رمز التحقق OTP عبر البريد الإلكتروني وتابع عمليات التوصيل نحو نقاط البيع PVA و GL ومحطات S/S GD.'
+              )}
+            </p>
+            <div className="flex flex-col sm:flex-row flex-wrap gap-3 pt-2 w-full sm:w-auto">
+              <button
+                type="button"
+                onClick={() => go('catalogue')}
+                className="w-full sm:w-auto px-6 py-3 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-[14px] font-semibold hover:brightness-95 whitespace-nowrap cursor-pointer transition text-center"
+              >
+                {pick(`Explorer le catalogue (${products.length})`, `تصفح الكتالوج (${products.length})`)}
+              </button>
+              <button
+                type="button"
+                onClick={() => go('connexion')}
+                className="w-full sm:w-auto px-6 py-3 rounded border border-light-on-primary-container text-light-on-primary font-label text-[14px] font-semibold hover:bg-light-primary whitespace-nowrap cursor-pointer transition-colors text-center"
+              >
+                {pick('Connexion Client (Cod_clt)', 'تسجيل دخول الزبون (Cod_clt)')}
+              </button>
+            </div>
+          </div>
+          <div className="lg:col-span-5 flex justify-center">
+            <div className="w-44 h-44 sm:w-60 sm:h-60 lg:w-64 lg:h-64 rounded-full bg-light-surface-container-lowest p-2.5 sm:p-3 border-4 border-brand-gold flex items-center justify-center">
+              <BrandLogo
+                alt={pick('Emblème NAFTAL SERVICE', 'شعار نفطال سيرفيس')}
+                className="w-full h-full rounded-full object-contain"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Network & Inventory KPI Strip */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <button
+          type="button"
+          onClick={() => go('catalogue')}
+          className="text-start rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-5 hover:border-brand-navy transition-colors cursor-pointer"
+        >
+          <div className="font-label text-[12px] font-semibold text-light-on-surface-variant">
+            {pick('Inventaire CDS 2278', 'مخزون CDS 2278')}
+          </div>
+          <div className="font-headline text-[28px] font-bold text-brand-navy mt-1 tabular-nums">
+            {products.length} {pick('produits', 'منتج')}
+          </div>
+          <div className="text-[12px] text-light-on-surface-variant mt-1">
+            {pick('Lubrifiants, Pneus, GPL, Batteries', 'زيوت، إطارات، غاز البترول، بطاريات')}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => go('localites')}
+          className="text-start rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-5 hover:border-brand-navy transition-colors cursor-pointer"
+        >
+          <div className="font-label text-[12px] font-semibold text-light-on-surface-variant">
+            {pick('Réseau Clients Mostaganem', 'شبكة زبائن مستغانم')}
+          </div>
+          <div className="font-headline text-[28px] font-bold text-brand-navy mt-1 tabular-nums">
+            {localites.length} {pick('localités', 'منطقة')}
+          </div>
+          <div className="text-[12px] text-light-on-surface-variant mt-1">
+            33 PVA · 7 GL · 10 GD (Cod_clt)
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => go('depots')}
+          className="text-start rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-5 hover:border-brand-navy transition-colors cursor-pointer"
+        >
+          <div className="font-label text-[12px] font-semibold text-light-on-surface-variant">
+            {pick('Stations S/S GD (Ouest)', 'محطات S/S GD (الغرب)')}
+          </div>
+          <div className="font-headline text-[28px] font-bold text-brand-navy mt-1 tabular-nums">
+            {depots.length} {pick('stations', 'محطة')}
+          </div>
+          <div className="text-[12px] text-light-on-surface-variant mt-1">
+            {pick('Mostaganem, Oran, SBA, Relizane, Alger', 'مستغانم، وهران، سيدي بلعباس، غليزان، الجزائر')}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => go('suivi')}
+          className="text-start rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-5 hover:border-brand-navy transition-colors cursor-pointer"
+        >
+          <div className="font-label text-[12px] font-semibold text-light-on-surface-variant">
+            {pick('Service rapide & sécurisé', 'خدمة سريعة وآمنة')}
+          </div>
+          <div className="font-headline text-[22px] font-bold text-brand-navy mt-2">
+            {pick('OTP & Suivi en direct', 'رمز OTP ومتابعة مباشرة')}
+          </div>
+          <div className="text-[12px] text-light-on-surface-variant mt-1">
+            {pick('Validation par e-mail & traçabilité', 'مصادقة عبر البريد وتتبع فوري')}
+          </div>
+        </button>
+      </section>
+
+      {/* Categories Grid */}
+      <section className="flex flex-col gap-5">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 className="font-headline text-[24px] font-semibold text-brand-navy">
+              {pick('Gammes de produits (CDS 2278)', 'تشكيلات المنتجات (CDS 2278)')}
+            </h2>
+            <p className="font-body text-[14px] text-light-on-surface-variant">
+              {pick(
+                "Sélectionnez une famille pour filtrer l'inventaire complet.",
+                'اختر فئة لتصفية المخزون الكامل.'
+              )}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => go('catalogue', { category: 'Toutes' })}
+            className="inline-flex items-center gap-1 font-label text-[14px] font-semibold text-brand-navy hover:text-light-secondary whitespace-nowrap cursor-pointer"
+          >
+            <span>{pick('Tout afficher', 'عرض الكل')}</span>
+            <span className="material-symbols-outlined text-[18px] rtl-flip" aria-hidden="true">
+              arrow_forward
+            </span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-stretch">
+          {CATEGORY_CARDS.map((c) => {
+            const count = products.filter((p) => p.cat === c.name).length;
+            return (
+              <button
+                key={c.name}
+                type="button"
+                onClick={() => go('catalogue', { category: c.name })}
+                className="text-start h-full rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-4 flex items-center gap-4 hover:border-brand-navy transition-colors cursor-pointer"
+              >
+                <div className="w-20 h-16 rounded-md bg-light-surface-container-low border border-light-outline-variant overflow-hidden shrink-0">
+                  <img
+                    src={getCategoryImage(c.name)}
+                    alt={trCat(c.name, lang)}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-headline text-[17px] font-semibold text-brand-navy">
+                      {trCat(c.name, lang)}
+                    </h3>
+                    <span className="font-mono text-[12px] font-semibold text-light-on-surface-variant tabular-nums">
+                      {count} {pick('réf.', 'مرجع')}
+                    </span>
+                  </div>
+                  <p className="text-[12px] text-light-on-surface-variant mt-1 leading-relaxed line-clamp-2">
+                    {pick(c.desc, c.descAr)}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 3-Role Workflow Section (from schema_fonctionelle) */}
+      <section className="flex flex-col gap-5">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 className="font-headline text-[24px] font-semibold text-brand-navy">
+              {pick('Fonctionnement par espace utilisateur', 'آلية العمل حسب فضاء المستخدم')}
+            </h2>
+            <p className="font-body text-[14px] text-light-on-surface-variant">
+              {pick(
+                'Un service rapide, fiable et sécurisé pour les clients, agents commerciaux et administrateurs.',
+                'خدمة سريعة وموثوقة وآمنة للزبائن والأعوان التجاريين والمديرين.'
+              )}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => go('schema')}
+            className="inline-flex items-center gap-1 font-label text-[14px] font-semibold text-brand-navy hover:text-light-secondary whitespace-nowrap cursor-pointer"
+          >
+            <span>{pick('Voir le schéma complet', 'عرض المخطط الكامل')}</span>
+            <span className="material-symbols-outlined text-[18px] rtl-flip" aria-hidden="true">
+              arrow_forward
+            </span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-stretch">
+          <article className="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col justify-between gap-4">
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center gap-2.5 text-brand-navy">
+                <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
+                  person
+                </span>
+                <h3 className="font-headline text-[18px] font-bold">
+                  {pick('Client (Z Client)', 'الزبون (فضاء الزبون)')}
+                </h3>
+              </div>
+              <p className="text-[13px] text-light-on-surface-variant leading-relaxed">
+                {pick(
+                  'Connexion par code client (Cod_clt) + mot de passe, consultation des tarifs, passage de commande, confirmation OTP par e-mail et suivi en ligne.',
+                  'الدخول برمز الزبون (Cod_clt) وكلمة المرور، الاطلاع على الأسعار، إرسال الطلبيات، تأكيد رمز التحقق OTP عبر البريد الإلكتروني والمتابعة المباشرة.'
+                )}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigateToLoginWithCode('N7619')}
+              className="w-full py-2.5 rounded border border-brand-navy text-brand-navy font-label text-[13px] font-semibold hover:bg-brand-navy hover:text-light-on-primary cursor-pointer transition-colors"
+            >
+              {pick("Accéder à l'espace Client (N7619)", 'الدخول إلى فضاء الزبون (N7619)')}
+            </button>
+          </article>
+
+          <article className="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col justify-between gap-4">
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center gap-2.5 text-brand-navy">
+                <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
+                  support_agent
+                </span>
+                <h3 className="font-headline text-[18px] font-bold">
+                  {pick('Employé (Agent Commercial)', 'الموظف (عون تجاري)')}
+                </h3>
+              </div>
+              <p className="text-[13px] text-light-on-surface-variant leading-relaxed">
+                {pick(
+                  "Gestion des commandes et livraisons, mise à jour de l'inventaire comparé (physique / comptable), émission des factures et rapports de ventes.",
+                  'تسيير الطلبيات وعمليات التوصيل، تحديث الجرد المقارن (الفعلي / المحاسبي)، إصدار الفواتير وتقارير المبيعات.'
+                )}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigateToLoginWithCode('EMP-2278')}
+              className="w-full py-2.5 rounded border border-brand-navy text-brand-navy font-label text-[13px] font-semibold hover:bg-brand-navy hover:text-light-on-primary cursor-pointer transition-colors"
+            >
+              {pick("Connexion Agent Commercial", 'تسجيل دخول العون التجاري')}
+            </button>
+          </article>
+
+          <article className="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col justify-between gap-4">
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center gap-2.5 text-brand-navy">
+                <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
+                  admin_panel_settings
+                </span>
+                <h3 className="font-headline text-[18px] font-bold">
+                  {pick('Administrateur (Directeur)', 'مدير النظام (المدير)')}
+                </h3>
+              </div>
+              <p className="text-[13px] text-light-on-surface-variant leading-relaxed">
+                {pick(
+                  'Gestion des utilisateurs (clients et employés), supervision globale, statistiques de ventes et administration complète du catalogue produits & prix.',
+                  'إدارة المستخدمين (الزبائن والموظفين)، الإشراف الشامل، إحصائيات المبيعات والإدارة الكاملة لكتالوج المنتجات والأسعار.'
+                )}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigateToLoginWithCode('ADM-2278')}
+              className="w-full py-2.5 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-[13px] font-semibold hover:brightness-95 cursor-pointer transition"
+            >
+              {pick('Connexion Direction', 'دخول الإدارة العامة')}
+            </button>
+          </article>
+        </div>
+      </section>
+
+      {/* Featured Products */}
+      <section className="flex flex-col gap-5">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 className="font-headline text-[24px] font-semibold text-brand-navy">
+              {pick('Produits populaires', 'المنتجات الأكثر طلباً')}
+            </h2>
+            <p className="font-body text-[14px] text-light-on-surface-variant">
+              {pick(
+                "Sélection immédiate issue de l'inventaire comparé CDS 2278.",
+                'مجموعة مختارة مباشرة من الجرد المقارن للمركز التجاري CDS 2278.'
+              )}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => go('catalogue')}
+            className="inline-flex items-center gap-1 font-label text-[14px] font-semibold text-brand-navy hover:text-light-secondary whitespace-nowrap cursor-pointer"
+          >
+            <span>
+              {pick(`Voir les ${products.length} produits`, `عرض جميع المنتجات (${products.length})`)}
+            </span>
+            <span className="material-symbols-outlined text-[18px] rtl-flip" aria-hidden="true">
+              arrow_forward
+            </span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+          {products.slice(0, 6).map((p) => (
+            <article
+              key={p.id}
+              className="h-full rounded-lg bg-light-surface-container-lowest border border-light-outline-variant overflow-hidden flex flex-col hover:border-brand-navy transition-colors"
+            >
+              <button
+                type="button"
+                onClick={() => go('produit-detail', { productId: p.id })}
+                className="aspect-[4/3] w-full bg-light-surface-container-low border-b border-light-outline-variant overflow-hidden cursor-pointer"
+              >
+                <ProductPhoto
+                  nom={p.nom}
+                  cat={p.cat}
+                  icon={p.icon}
+                  image={p.image}
+                  className="w-full h-full object-cover"
+                />
+              </button>
+              <div className="p-5 flex-1 flex flex-col gap-3">
+                <div className="flex-1 flex flex-col gap-1">
+                  <h3 className="font-headline text-[18px] font-semibold text-light-on-surface">
+                    {p.nom}
+                  </h3>
+                  <p className="font-body text-[12px] text-light-on-surface-variant">
+                    {trCat(p.cat, lang)} · {pick('Réf.', 'المرجع')} <span dir="ltr">{p.ref}</span>
+                  </p>
+                </div>
+                <div className="pt-3 border-t border-light-outline-variant flex items-center justify-between gap-2">
+                  <span className="font-mono text-[14px] font-semibold text-brand-navy tabular-nums">
+                    {fmtDA(p.prix)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => go('produit-detail', { productId: p.id })}
+                    className="px-3.5 py-1.5 rounded bg-brand-navy text-light-on-primary font-label text-[12px] font-semibold hover:bg-light-primary whitespace-nowrap cursor-pointer transition-colors"
+                  >
+                    {t('viewBtn')}
+                  </button>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+    </PublicShell>
+  );
+};
+
+export const CatalogueView: React.FC = () => {
+  const {
+    products,
+    categories,
+    catalogCategory,
+    catalogQuery,
+    cartCount,
+    user,
+    hasPermission,
+    setCatalogCategory,
+    setCatalogQuery,
+    addToCart,
+    go,
+  } = useStore();
+  const { lang, pick, fmtDA, t } = useLanguage();
+
+  const categoryTabs = ['Toutes', ...categories.map((c) => c.nom)];
+  const filtered = products.filter(
+    (p) =>
+      (catalogCategory === 'Toutes' || p.cat === catalogCategory) &&
+      (!catalogQuery ||
+        p.nom.toLowerCase().includes(catalogQuery.toLowerCase()) ||
+        p.ref.toLowerCase().includes(catalogQuery.toLowerCase()) ||
+        p.sub.toLowerCase().includes(catalogQuery.toLowerCase()))
+  );
+
+  return (
+    <PublicShell>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="font-headline text-2xl sm:text-[32px] font-bold text-brand-navy">
+            {pick(`Catalogue des produits (${filtered.length})`, `كتالوج المنتجات (${filtered.length})`)}
+          </h1>
+          <p className="font-body text-[13px] sm:text-[14px] text-light-on-surface-variant">
+            {pick('Inventaire officiel CDS 2278 · Compte actif :', 'المخزون الرسمي CDS 2278 · الحساب النشط :')}{' '}
+            {user.name}
+            {user.code ? (
+              <>
+                {' '}
+                (<span dir="ltr">{user.code}</span>)
+              </>
+            ) : null}
+            .
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          {hasPermission('gerer_catalogue') && (
+            <button
+              type="button"
+              onClick={() => go('produit-form')}
+              className="flex-1 sm:flex-initial px-4 py-2.5 rounded border border-brand-navy text-brand-navy font-label text-[13px] font-semibold hover:bg-brand-navy hover:text-light-on-primary whitespace-nowrap cursor-pointer transition-colors"
+            >
+              {pick('+ Ajouter un produit', '+ إضافة منتج')}
+            </button>
+          )}
+          {user.role !== 'Livreur' && (
+            <button
+              type="button"
+              onClick={() => go('panier')}
+              className="flex-1 sm:flex-initial px-4 py-2.5 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-[13px] font-semibold hover:brightness-95 whitespace-nowrap cursor-pointer tabular-nums transition"
+            >
+              {pick(`Mon panier (${cartCount})`, `سلة المشتريات (${cartCount})`)}
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label={pick('Filtrer par catégorie', 'تصفية حسب الفئة')}>
+        {categoryTabs.map((c) => {
+          const count =
+            c === 'Toutes' ? products.length : products.filter((p) => p.cat === c).length;
+          return (
+            <button
+              key={c}
+              type="button"
+              onClick={() => setCatalogCategory(c)}
+              className={`px-3.5 sm:px-4 py-1.5 sm:py-2 rounded font-label text-[12px] sm:text-[13px] font-semibold border whitespace-nowrap cursor-pointer transition-colors ${
+                catalogCategory === c
+                  ? 'bg-brand-navy text-light-on-primary border-brand-navy'
+                  : 'bg-light-surface-container-lowest text-light-on-surface border-light-outline-variant hover:border-brand-navy'
+              }`}
+            >
+              {c === 'Toutes' ? t('allLabel') : trCat(c, lang)} ({count})
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-3 sm:p-4 flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3">
+        <span
+          className="material-symbols-outlined text-light-on-surface-variant text-[20px] shrink-0"
+          aria-hidden="true"
+        >
+          search
+        </span>
+        <input
+          type="search"
+          value={catalogQuery}
+          onChange={(e) => setCatalogQuery(e.target.value)}
+          placeholder={pick(
+            'Rechercher par désignation, référence ou dimension...',
+            'ابحث بالاسم أو المرجع أو المقاس...'
+          )}
+          aria-label={pick('Rechercher un produit', 'البحث عن منتج')}
+          className="flex-1 min-w-0 rounded bg-light-surface-container-low border border-light-outline-variant px-3 py-2 text-[14px] text-light-on-surface focus:outline-none focus:border-brand-navy"
+        />
+        {catalogQuery && (
+          <button
+            type="button"
+            onClick={() => setCatalogQuery('')}
+            className="px-3 py-2 rounded border border-light-outline-variant text-[12px] font-label font-semibold text-light-on-surface-variant hover:text-brand-navy cursor-pointer shrink-0"
+          >
+            {pick('Effacer', 'مسح')}
+          </button>
+        )}
+      </div>
+
+      {filtered.length === 0 ? (
+        <section className="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-10 text-center flex flex-col items-center gap-4">
+          <span className="material-symbols-outlined text-[42px] text-brand-navy" aria-hidden="true">
+            inventory_2
+          </span>
+          <h2 className="font-headline text-[20px] font-semibold text-brand-navy">
+            {pick('Aucun produit trouvé', 'لم يتم العثور على أي منتج')}
+          </h2>
+          <p className="text-[14px] text-light-on-surface-variant">
+            {pick(
+              'Essayez un autre mot-clé ou réinitialisez les filtres de catégorie.',
+              'جرّب كلمة بحث أخرى أو أعد ضبط مرشحات الفئات.'
+            )}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setCatalogCategory('Toutes');
+              setCatalogQuery('');
+            }}
+            className="px-5 py-2.5 rounded bg-brand-navy text-light-on-primary font-label text-[13px] font-semibold cursor-pointer"
+          >
+            {pick('Afficher tout le catalogue', 'عرض الكتالوج بالكامل')}
+          </button>
+        </section>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+          {filtered.map((p) => (
+            <article
+              key={p.id}
+              className="h-full rounded-lg bg-light-surface-container-lowest border border-light-outline-variant overflow-hidden flex flex-col"
+            >
+              <button
+                type="button"
+                onClick={() => go('produit-detail', { productId: p.id })}
+                className="relative aspect-[4/3] w-full bg-light-surface-container-low border-b border-light-outline-variant overflow-hidden cursor-pointer"
+              >
+                <ProductPhoto
+                  nom={p.nom}
+                  cat={p.cat}
+                  icon={p.icon}
+                  image={p.image}
+                  className="w-full h-full object-cover"
+                />
+                <span
+                  dir="ltr"
+                  className="absolute bottom-2 end-2 px-2 py-0.5 rounded bg-light-surface-container-lowest/90 border border-light-outline-variant font-mono text-[11px] font-semibold text-brand-navy"
+                >
+                  {p.ref}
+                </span>
+              </button>
+              <div className="p-5 flex-1 flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-2 text-[12px]">
+                  <span className="font-label font-medium text-light-on-surface-variant">
+                    {trCat(p.cat, lang)} · {trSubCat(p.sub, lang)}
+                  </span>
+                  <span
+                    className={`font-body font-semibold tabular-nums ${
+                      p.stock < 20 ? 'text-light-error' : 'text-success'
+                    }`}
+                  >
+                    {pick('Stock :', 'المخزون :')} {p.stock}
+                  </span>
+                </div>
+                <div className="flex-1">
+                  <button
+                    type="button"
+                    onClick={() => go('produit-detail', { productId: p.id })}
+                    className="text-start font-headline text-[18px] font-semibold text-light-on-surface hover:text-brand-navy cursor-pointer leading-snug"
+                  >
+                    {p.nom}
+                  </button>
+                  <p className="font-body text-[13px] text-light-on-surface-variant mt-1">
+                    {p.desc}
+                  </p>
+                </div>
+                <div className="pt-3 border-t border-light-outline-variant flex items-center justify-between gap-2">
+                  <div>
+                    <span className="font-mono text-[15px] font-bold text-brand-navy tabular-nums">
+                      {fmtDA(p.prix)}
+                    </span>
+                    <span className="text-[11px] text-light-on-surface-variant ms-1">
+                      / {trUnit(p.unite, lang)}
+                    </span>
+                  </div>
+                  {user.role !== 'Livreur' && (
+                    <button
+                      type="button"
+                      disabled={p.stock <= 0}
+                      onClick={() => addToCart(p.id, 1)}
+                      className="px-4 py-2 rounded bg-brand-navy text-light-on-primary font-label text-[12px] font-semibold hover:bg-light-primary disabled:opacity-50 whitespace-nowrap cursor-pointer transition-colors"
+                    >
+                      {pick('+ Panier', '+ السلة')}
+                    </button>
+                  )}
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </PublicShell>
+  );
+};
+
+export const ProduitDetailView: React.FC = () => {
+  const {
+    user,
+    products,
+    reviews,
+    selectedProductId,
+    hasPermission,
+    addToCart,
+    buyNow,
+    updateProduct,
+    addReview,
+    go,
+  } = useStore();
+  const { lang, pick, fmtDA } = useLanguage();
+  const product = products.find((p) => p.id === selectedProductId) ?? products[0];
+  const [qtyStr, setQtyStr] = useState<string>('1');
+  const [qtyError, setQtyError] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [revRating, setRevRating] = useState<number>(5);
+
+  const editSchema = useMemo<Record<'prix' | 'unite' | 'desc', FieldSchema>>(
+    () => ({
+      prix: { rule: 'amount', options: { min: 1, max: 100000000, label: pick('Prix unitaire', 'سعر الوحدة') } },
+      unite: { rule: 'entityName', options: { maxLength: 40, label: pick('Unité', 'الوحدة') } },
+      desc: { rule: 'requiredText', options: { minLength: 3, maxLength: 600, label: pick('Description', 'الوصف') } },
+    }),
+    [pick]
+  );
+  const editForm = useSmartForm(
+    {
+      prix: String(product?.prix ?? 0),
+      unite: product?.unite ?? '',
+      desc: product?.desc ?? '',
+    },
+    editSchema
+  );
+
+  const revSchema = useMemo<Record<'comment', FieldSchema>>(
+    () => ({
+      comment: { rule: 'requiredText', options: { minLength: 3, maxLength: 600, label: pick('Commentaire', 'التعليق') } },
+    }),
+    [pick]
+  );
+  const revForm = useSmartForm({ comment: '' }, revSchema);
+
+  useEffect(() => {
+    if (product) {
+      editForm.resetForm({
+        prix: String(product.prix),
+        unite: product.unite,
+        desc: product.desc,
+      });
+      setQtyStr('1');
+      setQtyError(null);
+      setEditing(false);
+    }
+  }, [product?.id]);
+
+  if (!product) {
+    return (
+      <PublicShell>
+        <p>{pick('Produit introuvable.', 'المنتج غير موجود.')}</p>
+      </PublicShell>
+    );
+  }
+
+  const canEditCatalog = hasPermission('gerer_catalogue');
+
+  const handleSaveEdit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (editForm.isSubmitting) return;
+    if (!editForm.validateAll()) return;
+    editForm.setIsSubmitting(true);
+    try {
+      updateProduct(product.id, {
+        prix: Math.max(1, Number(editForm.values.prix) || product.prix),
+        unite: editForm.values.unite || product.unite,
+        desc: editForm.values.desc || product.desc,
+      });
+      setEditing(false);
+    } finally {
+      editForm.setIsSubmitting(false);
+    }
+  };
+
+  const validateQtyBeforeAction = (): number | null => {
+    const check = validateField('integer', qtyStr, {
+      min: 1,
+      max: Math.max(1, product.stock),
+      label: pick('Quantité', 'الكمية'),
+      lang,
+    });
+    if (!check.valid) {
+      setQtyError(check.error);
+      return null;
+    }
+    setQtyError(null);
+    return Number(check.normalized);
+  };
+
+  return (
+    <PublicShell>
+      <div className="flex items-center justify-between gap-4">
+        <button
+          type="button"
+          onClick={() => go('catalogue')}
+          className="inline-flex items-center gap-1 font-label text-[13px] font-semibold text-brand-navy hover:underline cursor-pointer"
+        >
+          <span className="material-symbols-outlined text-[16px] rtl-flip" aria-hidden="true">
+            arrow_back
+          </span>
+          <span>{pick('Catalogue', 'الكتالوج')}</span>
+        </button>
+        {canEditCatalog && (
+          <button
+            type="button"
+            onClick={() => setEditing((v) => !v)}
+            className="px-3.5 py-1.5 rounded border border-brand-navy text-brand-navy font-label text-[12px] font-semibold hover:bg-brand-navy hover:text-light-on-primary cursor-pointer transition-colors"
+          >
+            {editing
+              ? pick('Annuler modification', 'إلغاء التعديل')
+              : pick('Modifier tarif / fiche', 'تعديل السعر / البطاقة')}
+          </button>
+        )}
+      </div>
+      <article className="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+        <div className="lg:col-span-5 bg-light-surface-container-low border-b lg:border-b-0 lg:border-e border-light-outline-variant flex flex-col justify-between">
+          <div className="aspect-[4/3] w-full overflow-hidden">
+            <ProductPhoto
+              nom={product.nom}
+              cat={product.cat}
+              icon={product.icon}
+              image={product.image}
+              className="w-full h-full object-cover"
+              iconClassName="text-[76px]"
+            />
+          </div>
+          <div className="px-5 py-3 border-t border-light-outline-variant font-mono text-[12px] text-light-on-surface-variant flex items-center justify-between">
+            <span>
+              {pick('Réf.', 'المرجع')} <span dir="ltr">{product.ref}</span>
+            </span>
+            <span dir="ltr">CDS {product.cds || '2278'}</span>
+          </div>
+        </div>
+        <div className="lg:col-span-7 p-5 sm:p-8 flex flex-col justify-between gap-6 min-w-0">
+          <div className="flex flex-col gap-3">
+            <div className="font-label text-[12px] font-semibold text-light-on-surface-variant">
+              {trCat(product.cat, lang)} · {trSubCat(product.sub, lang)}
+            </div>
+            <h1 className="font-headline text-2xl sm:text-[30px] font-bold text-brand-navy">
+              {product.nom}
+            </h1>
+            <p className="font-body text-[15px] sm:text-[16px] text-light-on-surface-variant leading-relaxed">
+              {product.desc}
+            </p>
+            <div className="flex items-baseline gap-2 pt-2 flex-wrap">
+              <span className="font-mono text-2xl sm:text-[30px] font-bold text-brand-navy tabular-nums">
+                {fmtDA(product.prix)}
+              </span>
+              <span className="font-body text-[14px] text-light-on-surface-variant">
+                / {trUnit(product.unite, lang)}
+              </span>
+            </div>
+            <div
+              className={`font-body text-[14px] font-semibold tabular-nums ${
+                product.stock < 20 ? 'text-light-error' : 'text-success'
+              }`}
+            >
+              {pick('Disponible :', 'المتوفر :')} {product.stock} {trUnit(product.unite, lang)}
+            </div>
+          </div>
+
+          {editing && canEditCatalog ? (
+            <form
+              onSubmit={handleSaveEdit}
+              noValidate
+              className="pt-4 border-t border-light-outline-variant grid grid-cols-1 sm:grid-cols-2 gap-3 items-start"
+            >
+              <div className="flex flex-col gap-1">
+                <label htmlFor="edit-prix" className="font-label text-[12px] font-semibold">
+                  {pick('Prix unitaire (DA) *', 'سعر الوحدة (د.ج) *')}
+                </label>
+                <SmartInput
+                  id="edit-prix"
+                  type="text"
+                  maxLength={12}
+                  className="w-full rounded bg-light-surface-container-low border border-light-outline-variant px-3 py-2 text-[14px] font-mono"
+                  {...editForm.getFieldProps('prix')}
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label htmlFor="edit-unite" className="font-label text-[12px] font-semibold">
+                  {pick('Unité *', 'الوحدة *')}
+                </label>
+                <SmartInput
+                  id="edit-unite"
+                  type="text"
+                  maxLength={40}
+                  {...editForm.getFieldProps('unite')}
+                />
+              </div>
+              <div className="sm:col-span-2 flex flex-col gap-1">
+                <label htmlFor="edit-desc" className="font-label text-[12px] font-semibold">
+                  {pick('Description *', 'الوصف *')}
+                </label>
+                <textarea
+                  id="edit-desc"
+                  dir="auto"
+                  rows={2}
+                  maxLength={600}
+                  value={editForm.values.desc}
+                  onChange={(e) => editForm.setFieldValue('desc', e.target.value)}
+                  onBlur={() => editForm.handleBlur('desc')}
+                  className={getValidationInputClass(
+                    'rounded bg-light-surface-container-low border border-light-outline-variant px-3 py-2 text-[14px]',
+                    Boolean(editForm.touched.desc && editForm.errors.desc),
+                    Boolean(editForm.touched.desc && !editForm.errors.desc)
+                  )}
+                />
+                <FieldFeedback error={editForm.touched.desc ? editForm.errors.desc : null} />
+              </div>
+              <div className="sm:col-span-2 flex justify-end">
+                <button
+                  type="submit"
+                  disabled={editForm.isSubmitting}
+                  className="px-5 py-2 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-[13px] font-semibold hover:brightness-95 disabled:opacity-60 cursor-pointer"
+                >
+                  {pick('Enregistrer les modifications', 'حفظ التعديلات')}
+                </button>
+              </div>
+            </form>
+          ) : user.role === 'Livreur' ? (
+            <div className="pt-6 border-t border-light-outline-variant text-[13px] text-light-on-surface-variant">
+              {pick(
+                'Consultation seule : le profil Livreur est dédié aux tournées et bons de livraison.',
+                'عرض فقط: حساب الموزع مخصص لمتابعة جولات التوصيل ووصلات التسليم.'
+              )}
+            </div>
+          ) : (
+            <div className="pt-6 border-t border-light-outline-variant flex flex-col gap-2">
+              <div className="flex flex-wrap items-center gap-3">
+                <label htmlFor="detail-qty" className="sr-only">
+                  {pick('Quantité', 'الكمية')}
+                </label>
+                <input
+                  id="detail-qty"
+                  type="text"
+                  inputMode="numeric"
+                  dir="ltr"
+                  maxLength={6}
+                  value={qtyStr}
+                  onChange={(e) => {
+                    const clean = sanitizeByRule('integer', e.target.value);
+                    setQtyStr(clean);
+                    const check = validateField('integer', clean, {
+                      min: 1,
+                      max: Math.max(1, product.stock),
+                      label: pick('Quantité', 'الكمية'),
+                      lang,
+                    });
+                    setQtyError(check.error);
+                  }}
+                  className={getValidationInputClass(
+                    'w-24 sm:w-28 rounded bg-light-surface-container-low border border-light-outline-variant px-3 py-2.5 text-[14px] font-mono tabular-nums',
+                    Boolean(qtyError),
+                    false
+                  )}
+                />
+                <button
+                  type="button"
+                  disabled={product.stock <= 0}
+                  onClick={() => {
+                    const validQty = validateQtyBeforeAction();
+                    if (validQty !== null) addToCart(product.id, validQty);
+                  }}
+                  className="flex-1 sm:flex-initial px-5 sm:px-6 py-2.5 rounded border border-brand-navy text-brand-navy font-label text-[14px] font-semibold hover:bg-brand-navy hover:text-light-on-primary disabled:opacity-50 whitespace-nowrap cursor-pointer transition-colors"
+                >
+                  {pick('Ajouter au panier', 'أضف إلى السلة')}
+                </button>
+                <button
+                  type="button"
+                  disabled={product.stock <= 0}
+                  onClick={() => {
+                    const validQty = validateQtyBeforeAction();
+                    if (validQty !== null) buyNow(product.id, validQty);
+                  }}
+                  className="w-full sm:w-auto px-6 py-2.5 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-[14px] font-semibold hover:brightness-95 disabled:opacity-50 whitespace-nowrap cursor-pointer transition"
+                >
+                  {pick('Commander', 'اطلب الآن')}
+                </button>
+              </div>
+              <FieldFeedback error={qtyError} />
+            </div>
+          )}
+        </div>
+      </article>
+
+      {/* Avis clients sur ce produit */}
+      <section className="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col gap-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-headline text-[20px] font-semibold text-brand-navy">
+              {pick('Avis clients & évaluations', 'آراء وتقييمات الزبائن')}
+            </h2>
+            <p className="text-[13px] text-light-on-surface-variant">
+              {pick(
+                `Partagez votre retour d'utilisation sur ${product.nom}.`,
+                `شارك تجربتك حول المنتج ${product.nom}.`
+              )}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => go('avis')}
+            className="inline-flex items-center gap-1 font-label text-[12px] font-semibold text-brand-navy hover:underline cursor-pointer"
+          >
+            <span>{pick('Voir tous les avis', 'عرض جميع التقييمات')}</span>
+            <span className="material-symbols-outlined text-[16px] rtl-flip" aria-hidden="true">
+              arrow_forward
+            </span>
+          </button>
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (revForm.isSubmitting) return;
+            if (!revForm.validateAll()) return;
+            revForm.setIsSubmitting(true);
+            try {
+              addReview({
+                productId: product.id,
+                productName: product.nom,
+                rating: revRating,
+                comment: revForm.values.comment,
+              });
+              revForm.resetForm({ comment: '' });
+            } finally {
+              revForm.setIsSubmitting(false);
+            }
+          }}
+          noValidate
+          className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start"
+        >
+          <select
+            aria-label={pick('Note produit', 'تقييم المنتج')}
+            value={revRating}
+            onChange={(e) => setRevRating(Number(e.target.value))}
+            className="md:col-span-3 rounded bg-light-surface-container-low border border-light-outline-variant px-3 py-2 text-[13px]"
+          >
+            <option value={5}>★★★★★ (5/5) {pick('Excellent', 'ممتاز')}</option>
+            <option value={4}>★★★★☆ (4/5) {pick('Très bien', 'جيد جداً')}</option>
+            <option value={3}>★★★☆☆ (3/5) {pick('Correct', 'مقبول')}</option>
+            <option value={2}>★★☆☆☆ (2/5) {pick('Moyen', 'متوسط')}</option>
+            <option value={1}>★☆☆☆☆ (1/5) {pick('Insuffisant', 'ضعيف')}</option>
+          </select>
+          <SmartInput
+            id="detail-rev-comment"
+            type="text"
+            placeholder={pick(
+              'Votre commentaire sur ce produit (min. 3 car.)...',
+              'تعليقك حول هذا المنتج (3 أحرف على الأقل)...'
+            )}
+            maxLength={600}
+            wrapperClassName="md:col-span-7 flex flex-col gap-0.5 min-w-0"
+            className="w-full rounded bg-light-surface-container-low border border-light-outline-variant px-3 py-2 text-[13px]"
+            {...revForm.getFieldProps('comment')}
+          />
+          <button
+            type="submit"
+            disabled={revForm.isSubmitting}
+            className="md:col-span-2 py-2 px-4 rounded bg-brand-navy text-light-on-primary font-label text-[13px] font-semibold hover:bg-light-primary disabled:opacity-60 cursor-pointer"
+          >
+            {pick('Publier', 'نشر')}
+          </button>
+        </form>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {reviews
+            .filter((r) => r.productId === product.id || r.productName === product.nom)
+            .map((r) => (
+              <div
+                key={r.id}
+                className="p-4 rounded bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-1"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-[13px] text-brand-navy">{r.client}</span>
+                  <span className="font-mono text-[13px] text-brand-gold font-bold" dir="ltr">
+                    {'★'.repeat(r.rating)}
+                    {'☆'.repeat(5 - r.rating)}
+                  </span>
+                </div>
+                <p className="text-[13px] text-light-on-surface">{r.comment}</p>
+                <span className="text-[11px] font-mono text-light-on-surface-variant" dir="ltr">
+                  {r.date}
+                </span>
+              </div>
+            ))}
+        </div>
+      </section>
+    </PublicShell>
+  );
+};
+
+export const PanierView: React.FC = () => {
+  const {
+    cart,
+    products,
+    user,
+    localites,
+    updateCartQty,
+    removeFromCart,
+    requestOrderOtp,
+    submitOrder,
+    go,
+  } = useStore();
+  const { lang, pick, fmtDA, t } = useLanguage();
+  const [mode, setMode] = useState('Livraison à domicile');
+  const [paymentMethod, setPaymentMethod] = useState('Virement bancaire');
+
+  const checkoutSchema = useMemo<Record<'client' | 'email' | 'adresse', FieldSchema>>(
+    () => ({
+      client: { rule: 'entityName', options: { label: pick('Client / Code client', 'الزبون / رمز الزبون') } },
+      email: { rule: 'email', options: { label: pick('E-mail OTP', 'البريد الإلكتروني لرمز التحقق') } },
+      adresse: { rule: 'address', options: { label: pick('Adresse de livraison', 'عنوان التوصيل') } },
+    }),
+    [pick]
+  );
+
+  const checkoutForm = useSmartForm(
+    {
+      client: user.authenticated && user.code ? `${user.name} (${user.code})` : '',
+      email: user.authenticated ? user.email || '' : '',
+      adresse: user.authenticated ? user.adresse || 'Route de Mazagran, Mostaganem' : '',
+    },
+    checkoutSchema
+  );
+
+  useEffect(() => {
+    if (user.authenticated && user.code) {
+      checkoutForm.resetForm({
+        client: `${user.name} (${user.code})`,
+        email: user.email || '',
+        adresse: user.adresse || 'Route de Mazagran, Mostaganem',
+      });
+    } else if (!user.authenticated) {
+      checkoutForm.resetForm({ client: '', email: '', adresse: '' });
+    }
+  }, [user.authenticated, user.code, user.name, user.email, user.adresse]);
+
+  const [otpStep, setOtpStep] = useState(false);
+  const [otpInput, setOtpInput] = useState('');
+  const [otpError, setOtpError] = useState('');
+  const [otpSubmitting, setOtpSubmitting] = useState(false);
+
+  const rows = cart
+    .map((item) => {
+      const p = products.find((x) => x.id === item.productId);
+      return p ? { ...item, p, sub: p.prix * item.qty } : null;
+    })
+    .filter((r): r is NonNullable<typeof r> => r !== null);
+
+  const total = rows.reduce((s, r) => s + r.sub, 0);
+
+  const handleRequestOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (otpSubmitting || !checkoutForm.validateAll()) return;
+    setOtpSubmitting(true);
+    try {
+      const res = await requestOrderOtp(checkoutForm.values.email);
+      if (!res.ok) {
+        setOtpError(res.error || pick('Envoi OTP impossible.', 'تعذر إرسال رمز OTP.'));
+        return;
+      }
+      setOtpInput('');
+      setOtpError('');
+      setOtpStep(true);
+    } finally {
+      setOtpSubmitting(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (otpSubmitting) return;
+    const otpCheck = validateField('otp', otpInput, { label: pick('Code OTP', 'رمز التحقق OTP'), lang });
+    if (!otpCheck.valid) {
+      setOtpError(otpCheck.error || pick('Code OTP invalide.', 'رمز التحقق غير صالح.'));
+      return;
+    }
+    setOtpSubmitting(true);
+    try {
+      const res = await submitOrder({
+        client: checkoutForm.values.client,
+        mode,
+        adresse: checkoutForm.values.adresse,
+        paymentMethod,
+        otp: otpCheck.normalized,
+      });
+      if (!res.ok) {
+        setOtpError(res.error || t('cartOtpWrong'));
+        return;
+      }
+      setOtpStep(false);
+      setOtpInput('');
+      setOtpError('');
+    } finally {
+      setOtpSubmitting(false);
+    }
+  };
+
+  return (
+    <PublicShell>
+      <div className="flex flex-col gap-1">
+        <button
+          type="button"
+          onClick={() => go('catalogue')}
+          className="self-start inline-flex items-center gap-1 font-label text-[13px] font-semibold text-brand-navy hover:underline cursor-pointer"
+        >
+          <span className="material-symbols-outlined text-[16px] rtl-flip" aria-hidden="true">
+            arrow_back
+          </span>
+          <span>{pick('Catalogue', 'الكتالوج')}</span>
+        </button>
+        <h1 className="font-headline text-2xl sm:text-[32px] font-bold text-brand-navy">
+          {pick('Mon panier', 'سلة المشتريات')}
+        </h1>
+      </div>
+
+      {rows.length === 0 ? (
+        <section className="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-6 sm:p-10 text-center flex flex-col items-center gap-4">
+          <span className="material-symbols-outlined text-[48px] text-brand-navy" aria-hidden="true">
+            shopping_cart
+          </span>
+          <h2 className="font-headline text-[20px] font-semibold text-brand-navy">
+            {pick('Votre panier est vide', 'سلة المشتريات فارغة')}
+          </h2>
+          <p className="text-[14px] text-light-on-surface-variant">
+            {pick(
+              'Parcourez notre catalogue pour ajouter des lubrifiants, pneumatiques ou équipements.',
+              'تصفح الكتالوج لإضافة الزيوت أو الإطارات أو التجهيزات.'
+            )}
+          </p>
+          <button
+            type="button"
+            onClick={() => go('catalogue')}
+            className="px-6 py-2.5 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-[14px] font-semibold hover:brightness-95 cursor-pointer"
+          >
+            {pick('Parcourir le catalogue', 'تصفح الكتالوج')}
+          </button>
+        </section>
+      ) : (
+        <>
+          <section className="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant overflow-x-auto">
+            <table className="w-full min-w-[540px] text-start border-collapse">
+              <thead className="bg-light-surface-container-low border-b border-light-outline-variant">
+                <tr>
+                  <th scope="col" className="px-4 py-3 font-label text-[12px] font-semibold text-light-on-surface-variant">
+                    {pick('Produit', 'المنتج')}
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-label text-[12px] font-semibold text-light-on-surface-variant text-end">
+                    {pick('Prix', 'السعر')}
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-label text-[12px] font-semibold text-light-on-surface-variant">
+                    {pick('Quantité', 'الكمية')}
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-label text-[12px] font-semibold text-light-on-surface-variant text-end">
+                    {pick('Sous-total', 'المجموع الفرعي')}
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    <span className="sr-only">{pick('Actions', 'إجراءات')}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-light-outline-variant">
+                {rows.map((r) => (
+                  <tr key={r.p.id}>
+                    <td className="px-4 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-14 h-11 rounded border border-light-outline-variant overflow-hidden shrink-0 bg-light-surface-container-low">
+                          <ProductPhoto
+                            nom={r.p.nom}
+                            cat={r.p.cat}
+                            icon={r.p.icon}
+                            image={r.p.image}
+                            className="w-full h-full object-cover"
+                            iconClassName="text-[20px]"
+                          />
+                        </div>
+                        <span className="font-headline text-[15px] font-semibold text-brand-navy">
+                          {r.p.nom}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-4 font-mono text-[13px] text-end tabular-nums whitespace-nowrap">
+                      {fmtDA(r.p.prix)}
+                    </td>
+                    <td className="px-4 py-4">
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          aria-label={pick(
+                            `Diminuer la quantité de ${r.p.nom}`,
+                            `تقليل كمية ${r.p.nom}`
+                          )}
+                          onClick={() => updateCartQty(r.p.id, -1)}
+                          className="w-8 h-8 rounded border border-light-outline-variant font-label font-semibold hover:bg-light-surface-container cursor-pointer"
+                        >
+                          -
+                        </button>
+                        <span className="font-mono text-[13px] px-2 tabular-nums">{r.qty}</span>
+                        <button
+                          type="button"
+                          aria-label={pick(
+                            `Augmenter la quantité de ${r.p.nom}`,
+                            `زيادة كمية ${r.p.nom}`
+                          )}
+                          onClick={() => updateCartQty(r.p.id, 1)}
+                          className="w-8 h-8 rounded border border-light-outline-variant font-label font-semibold hover:bg-light-surface-container cursor-pointer"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </td>
+                    <td className="px-4 py-4 font-mono text-[13px] font-semibold text-end tabular-nums whitespace-nowrap">
+                      {fmtDA(r.sub)}
+                    </td>
+                    <td className="px-4 py-4 text-end">
+                      <button
+                        type="button"
+                        onClick={() => removeFromCart(r.p.id)}
+                        className="px-3 py-1.5 rounded border border-light-error text-light-error font-label text-[12px] font-semibold hover:bg-light-error-container cursor-pointer"
+                      >
+                        {pick('Retirer', 'إزالة')}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot className="bg-light-surface-container-low border-t border-light-outline-variant">
+                <tr>
+                  <th colSpan={3} className="px-4 py-3 text-end font-label text-[14px] font-semibold">
+                    {pick('Total estimé', 'الإجمالي التقديري')}
+                  </th>
+                  <th
+                    colSpan={2}
+                    className="px-4 py-3 font-mono text-[18px] font-bold text-brand-navy text-end tabular-nums"
+                  >
+                    {fmtDA(total)}
+                  </th>
+                </tr>
+              </tfoot>
+            </table>
+          </section>
+
+          {!user.authenticated ? (
+            <section className="rounded-lg bg-light-surface-container-lowest border border-brand-navy/40 p-4 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 className="font-headline text-[18px] font-semibold text-brand-navy">
+                  {pick(
+                    'Connexion requise pour finaliser la commande',
+                    'تسجيل الدخول مطلوب لإتمام الطلبية'
+                  )}
+                </h2>
+                <p className="text-[13px] text-light-on-surface-variant mt-1">
+                  {pick(
+                    `Votre panier (${rows.length} article${rows.length > 1 ? 's' : ''}) est conservé. Connectez-vous avec votre compte client (Cod_clt) pour recevoir le code OTP.`,
+                    `سلتك (${rows.length} منتج) محفوظة. قم بتسجيل الدخول بحساب الزبون الخاص بك (Cod_clt) لاستلام رمز التحقق OTP.`
+                  )}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => go('connexion')}
+                className="w-full sm:w-auto px-6 py-2.5 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-[14px] font-semibold hover:brightness-95 cursor-pointer"
+              >
+                {pick('Se connecter pour commander', 'تسجيل الدخول لإرسال الطلبية')}
+              </button>
+            </section>
+          ) : (
+            <form
+              onSubmit={handleRequestOtp}
+              noValidate
+              className="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-4 sm:p-6 lg:p-8 flex flex-col gap-5"
+            >
+              <h2 className="font-headline text-[20px] font-semibold text-brand-navy">
+                {pick(
+                  'Informations de réception & confirmation OTP',
+                  'معلومات الاستلام وتأكيد رمز التحقق OTP'
+                )}
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="order-client"
+                    className="font-label text-[13px] font-semibold text-light-on-surface-variant"
+                  >
+                    {pick('Client / Code client (Cod_clt) *', 'الزبون / رمز الزبون (Cod_clt) *')}
+                  </label>
+                  <SmartInput
+                    id="order-client"
+                    list={user.role === 'Client' ? undefined : 'naftal-clients-list'}
+                    type="text"
+                    readOnly={user.role === 'Client'}
+                    maxLength={140}
+                    className={`w-full rounded border border-light-outline-variant px-3 py-2 text-[14px] ${
+                      user.role === 'Client'
+                        ? 'bg-light-surface-container text-brand-navy font-semibold'
+                        : 'bg-light-surface-container-low'
+                    }`}
+                    {...checkoutForm.getFieldProps('client')}
+                  />
+                  {user.role !== 'Client' && (
+                    <datalist id="naftal-clients-list">
+                      {localites.map((l) => (
+                        <option key={l.id} value={`${l.nom} (${l.code})`} />
+                      ))}
+                    </datalist>
+                  )}
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="order-email"
+                    className="font-label text-[13px] font-semibold text-light-on-surface-variant"
+                  >
+                    {pick('E-mail pour confirmation OTP *', 'البريد الإلكتروني لتأكيد رمز التحقق *')}
+                  </label>
+                  <SmartInput
+                    id="order-email"
+                    type="email"
+                    maxLength={160}
+                    showSuccess
+                    {...checkoutForm.getFieldProps('email')}
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="order-mode"
+                    className="font-label text-[13px] font-semibold text-light-on-surface-variant"
+                  >
+                    {pick('Mode de réception', 'طريقة الاستلام')}
+                  </label>
+                  <select
+                    id="order-mode"
+                    value={mode}
+                    onChange={(e) => setMode(e.target.value)}
+                    className="w-full rounded bg-light-surface-container-low border border-light-outline-variant px-3 py-2 text-[14px]"
+                  >
+                    <option value="Livraison à domicile">{trOrderMode('Livraison à domicile', lang)}</option>
+                    <option value="Retrait à l’annexe">{trOrderMode('Retrait à l’annexe', lang)}</option>
+                  </select>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="order-addr"
+                    className="font-label text-[13px] font-semibold text-light-on-surface-variant"
+                  >
+                    {pick('Adresse de livraison *', 'عنوان التوصيل *')}
+                  </label>
+                  <SmartInput
+                    id="order-addr"
+                    type="text"
+                    maxLength={255}
+                    {...checkoutForm.getFieldProps('adresse')}
+                  />
+                </div>
+                <div className="md:col-span-2 flex flex-col gap-1.5">
+                  <label
+                    htmlFor="order-payment"
+                    className="font-label text-[13px] font-semibold text-light-on-surface-variant"
+                  >
+                    {pick('Mode de paiement', 'طريقة الدفع')}
+                  </label>
+                  <select
+                    id="order-payment"
+                    value={paymentMethod}
+                    onChange={(e) => setPaymentMethod(e.target.value)}
+                    className="w-full rounded bg-light-surface-container-low border border-light-outline-variant px-3 py-2 text-[14px]"
+                  >
+                    <option value="Virement bancaire">
+                      {pick(
+                        "Virement bancaire (Sous réserve d'encaissement)",
+                        'تحويل بنكي (رهن التحصيل)'
+                      )}
+                    </option>
+                    <option value="Chèque certifié">
+                      {pick(
+                        "Chèque certifié à l'ordre de NAFTAL",
+                        'صك مصادق عليه باسم نفطال'
+                      )}
+                    </option>
+                    <option value="CIB / Edahabia">
+                      {pick(
+                        'Carte CIB / Edahabia (Validation immédiate)',
+                        'بطاقة CIB / الذهبية (تأكيد فوري)'
+                      )}
+                    </option>
+                    <option value="Espèces (à la livraison)">
+                      {trPaymentMethod('Espèces (à la livraison)', lang)}
+                    </option>
+                  </select>
+                </div>
+              </div>
+              <div className="pt-4 border-t border-light-outline-variant flex flex-wrap items-center justify-between gap-4">
+                <span className="font-headline text-[20px] font-semibold text-brand-navy tabular-nums">
+                  {pick('Total', 'الإجمالي')} : {fmtDA(total)}
+                </span>
+                <button
+                  type="submit"
+                  className="w-full sm:w-auto px-8 py-3 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-[14px] font-semibold hover:brightness-95 cursor-pointer transition"
+                >
+                  {pick('Envoyer le code OTP & commander', 'إرسال رمز OTP وتأكيد الطلبية')}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {otpStep && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={pick('Confirmation OTP par e-mail', 'تأكيد رمز التحقق عبر البريد الإلكتروني')}
+              className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
+            >
+              <form
+                onSubmit={handleVerifyOtp}
+                noValidate
+                className="max-w-md w-full rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col gap-4"
+              >
+                <div className="flex items-center gap-3">
+                  <span
+                    className="material-symbols-outlined text-[28px] text-brand-navy"
+                    aria-hidden="true"
+                  >
+                    mark_email_read
+                  </span>
+                  <div>
+                    <h3 className="font-headline text-[18px] font-bold text-brand-navy">
+                      {pick('Confirmation par e-mail (OTP)', 'التأكيد عبر البريد الإلكتروني (OTP)')}
+                    </h3>
+                    <p className="text-[12px] text-light-on-surface-variant">
+                      {pick('Code envoyé à', 'تم إرسال الرمز إلى')}{' '}
+                      <span dir="ltr" className="font-mono">{checkoutForm.values.email}</span>
+                    </p>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded bg-light-surface-container-low border border-light-outline-variant text-[13px] flex flex-wrap items-center justify-between gap-2">
+                  <span>{t('cartOtpSentNotice')}</span>
+                  <button
+                    type="button"
+                    disabled={otpSubmitting}
+                    onClick={() => void requestOrderOtp(checkoutForm.values.email)}
+                    className="px-2.5 py-1 rounded border border-brand-navy text-brand-navy font-label text-[11px] font-semibold cursor-pointer"
+                  >
+                    {t('cartOtpResend')}
+                  </button>
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="otp-code" className="font-label text-[12px] font-semibold">
+                    {pick('Saisissez le code à 6 chiffres', 'أدخل الرمز المكون من 6 أرقام')}
+                  </label>
+                  <input
+                    id="otp-code"
+                    type="text"
+                    inputMode="numeric"
+                    dir="ltr"
+                    maxLength={6}
+                    value={otpInput}
+                    onChange={(e) => {
+                      const clean = sanitizeByRule('otp', e.target.value).slice(0, 6);
+                      setOtpInput(clean);
+                      if (clean.length === 6) {
+                        setOtpError('');
+                      }
+                    }}
+                    placeholder={pick('Ex. 123456', 'مثال: 123456')}
+                    className={getValidationInputClass(
+                      'rounded bg-light-surface-container-low border border-light-outline-variant px-3 py-2.5 font-mono text-[16px] tracking-widest',
+                      Boolean(otpError),
+                      otpInput.length === 6 && !otpError
+                    )}
+                  />
+                  <FieldFeedback error={otpError || null} />
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setOtpStep(false)}
+                    className="px-4 py-2 rounded border border-light-outline-variant text-[13px] font-label font-semibold cursor-pointer"
+                  >
+                    {pick('Annuler', 'إلغاء')}
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={otpSubmitting}
+                    className="px-5 py-2 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-[13px] font-semibold hover:brightness-95 disabled:opacity-60 cursor-pointer"
+                  >
+                    {pick('Valider la commande', 'تأكيد الطلبية')}
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
+        </>
+      )}
+    </PublicShell>
+  );
+};
+
+const ORDER_STEPS: Array<{ key: string; labelFr: string; labelAr: string }> = [
+  { key: 'en_attente', labelFr: 'Soumise', labelAr: 'مُرسلة' },
+  { key: 'acceptee', labelFr: 'Confirmée', labelAr: 'مؤكدة' },
+  { key: 'en_preparation', labelFr: 'Préparation', labelAr: 'قيد التحضير' },
+  { key: 'en_livraison', labelFr: 'En livraison', labelAr: 'قيد التوصيل' },
+  { key: 'livree', labelFr: 'Livrée', labelAr: 'تم التسليم' },
+];
+
+export const SuiviCommandesView: React.FC = () => {
+  const { orders, user, selectedOrderId, go } = useStore();
+  const { lang, pick, fmtDA } = useLanguage();
+  const [query, setQuery] = useState('');
+  const [publicLookupOrder, setPublicLookupOrder] = useState<{
+    id: string;
+    date: string;
+    client: string;
+    statut: string;
+    annexe: string;
+    mode: string;
+    itemsCount?: number;
+  } | null>(null);
+
+  const cleanCmdMatch = query.trim().match(/CMD-\d{4}-\d+/i);
+  const extractedOrderId = cleanCmdMatch ? cleanCmdMatch[0].toUpperCase() : '';
+
+  useEffect(() => {
+    if (user.authenticated || !extractedOrderId) {
+      setPublicLookupOrder(null);
+      return;
+    }
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch(`/api/orders/track?ref=${encodeURIComponent(extractedOrderId)}`);
+        if (!res.ok) {
+          if (active) setPublicLookupOrder(null);
+          return;
+        }
+        const body = await res.json();
+        if (active && body?.ok && body.order) {
+          setPublicLookupOrder(body.order);
+        }
+      } catch {
+        if (active) setPublicLookupOrder(null);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [extractedOrderId, user.authenticated]);
+
+  const scopedOrders = !user.authenticated
+    ? []
+    : filterOrdersForUser(orders, user);
+
+  const filtered = scopedOrders.filter(
+    (o) =>
+      !query ||
+      o.id.toLowerCase().includes(query.toLowerCase()) ||
+      (extractedOrderId && o.id.toUpperCase() === extractedOrderId) ||
+      o.client.toLowerCase().includes(query.toLowerCase())
+  );
+
+  const stepIndex = (statut: string) => {
+    if (statut === 'prete') return 2;
+    const idx = ORDER_STEPS.findIndex((s) => s.key === statut);
+    return idx === -1 ? 0 : idx;
+  };
+
+  return (
+    <PublicShell>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="font-headline text-2xl sm:text-[32px] font-bold text-brand-navy">
+            {pick('Suivi des commandes & Vérification QR', 'متابعة الطلبيات والتحقق عبر رمز QR')}
+          </h1>
+          <p className="font-body text-[13px] sm:text-[14px] text-light-on-surface-variant">
+            {!user.authenticated
+              ? pick(
+                  'Saisissez un numéro exact de commande ou collez un code QR (ex. FAC-CMD-2026-0411).',
+                  'أدخل رقم الطلبية بدقة أو الصق رمز QR (مثال: FAC-CMD-2026-0411).'
+                )
+              : pick(
+                  "Consultez l'état d'avancement ou vérifiez un code QR de facture / bon de livraison.",
+                  'اطّلع على مراحل التقدم أو تحقق من رمز QR الخاص بالفاتورة أو وصل التسليم.'
+                )}
+          </p>
+        </div>
+        {user.role !== 'Livreur' && (
+          <button
+            type="button"
+            onClick={() => go('catalogue')}
+            className="w-full sm:w-auto px-5 py-2.5 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-[13px] font-semibold hover:brightness-95 cursor-pointer"
+          >
+            {pick('+ Passer une commande', '+ تقديم طلبية جديدة')}
+          </button>
+        )}
+      </div>
+
+      <div className="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-3 sm:p-4 flex items-center gap-2 sm:gap-3">
+        <span
+          className="material-symbols-outlined text-light-on-surface-variant text-[20px] shrink-0"
+          aria-hidden="true"
+        >
+          qr_code_scanner
+        </span>
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={
+            !user.authenticated
+              ? pick('N° commande (CMD-2026-0412) ou Code QR...', 'رقم الطلبية (CMD-2026-0412) أو رمز QR...')
+              : pick('Rechercher par numéro, client ou code QR...', 'ابحث بالرقم أو الزبون أو رمز QR...')
+          }
+          aria-label={pick('Rechercher une commande ou vérifier un code QR', 'البحث عن طلبية أو التحقق من رمز QR')}
+          className="flex-1 min-w-0 rounded bg-light-surface-container-low border border-light-outline-variant px-3 py-2 text-[14px]"
+        />
+      </div>
+
+      <div className="flex flex-col gap-4">
+        {!user.authenticated && publicLookupOrder ? (
+          <article className="rounded-lg bg-light-surface-container-lowest border border-brand-navy p-4 sm:p-6 flex flex-col gap-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-[16px] sm:text-[18px] font-bold text-brand-navy" dir="ltr">
+                    {publicLookupOrder.id}
+                  </span>
+                  <StatusBadge status={publicLookupOrder.statut} />
+                </div>
+                <div className="text-[13px] text-light-on-surface-variant mt-1">
+                  {publicLookupOrder.client} · <span dir="ltr" className="font-mono">{publicLookupOrder.date}</span> ·{' '}
+                  {trOrderMode(publicLookupOrder.mode, lang)}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => go('connexion')}
+                className="px-4 py-2 rounded border border-brand-navy text-brand-navy font-label text-[12px] font-semibold hover:bg-brand-navy hover:text-light-on-primary cursor-pointer"
+              >
+                {pick('Connexion pour facture complète', 'تسجيل الدخول لعرض الفاتورة الكاملة')}
+              </button>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              {ORDER_STEPS.map((st, idx) => {
+                const done = idx <= stepIndex(publicLookupOrder.statut);
+                return (
+                  <div key={st.key} className="flex flex-col gap-1.5">
+                    <div className={`h-2 rounded-full ${done ? 'bg-brand-navy' : 'bg-light-surface-container'}`} />
+                    <span className={`text-[11px] font-label font-semibold ${done ? 'text-brand-navy' : 'text-light-on-surface-variant'}`}>
+                      {lang === 'ar' ? st.labelAr : st.labelFr}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </article>
+        ) : filtered.length === 0 ? (
+          <div className="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-6 sm:p-8 text-center flex flex-col items-center gap-3">
+            <p className="text-[14px] text-light-on-surface-variant">
+              {!user.authenticated
+                ? pick(
+                    'Connectez-vous ou saisissez votre numéro de commande exact pour suivre une livraison.',
+                    'سجّل الدخول أو أدخل رقم الطلبية بدقة لمتابعة عملية التوصيل.'
+                  )
+                : pick('Aucune commande trouvée pour ce compte.', 'لا توجد أي طلبية مسجلة لهذا الحساب.')}
+            </p>
+            {!user.authenticated && (
+              <button
+                type="button"
+                onClick={() => go('connexion')}
+                className="px-5 py-2 rounded bg-brand-navy text-light-on-primary font-label text-[13px] font-semibold cursor-pointer"
+              >
+                {pick('Se connecter', 'تسجيل الدخول')}
+              </button>
+            )}
+          </div>
+        ) : (
+          filtered.map((o) => {
+            const activeStep = stepIndex(o.statut);
+            return (
+              <article
+                key={o.id}
+                className={`rounded-lg bg-light-surface-container-lowest border p-4 sm:p-6 flex flex-col gap-4 sm:gap-5 ${
+                  o.id === selectedOrderId ? 'border-brand-navy' : 'border-light-outline-variant'
+                }`}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                      <span className="font-mono text-[16px] sm:text-[18px] font-bold text-brand-navy" dir="ltr">
+                        {o.id}
+                      </span>
+                      <StatusBadge status={o.statut} />
+                    </div>
+                    <div className="text-[13px] text-light-on-surface-variant mt-1">
+                      {o.client} · <span dir="ltr" className="font-mono">{o.date}</span> ·{' '}
+                      {trOrderMode(o.mode, lang)} · {o.adresse}
+                    </div>
+                  </div>
+                  <div className="sm:text-end">
+                    <div className="font-mono text-[18px] font-bold text-brand-navy tabular-nums">
+                      {fmtDA(o.total)}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => go('facture', { orderId: o.id })}
+                      className="mt-1 font-label text-[12px] font-semibold text-brand-navy hover:underline cursor-pointer"
+                    >
+                      {pick('Voir facture & Code QR', 'عرض الفاتورة ورمز QR')}
+                    </button>
+                  </div>
+                </div>
+
+                {o.statut === 'refusee' ? (
+                  <div className="p-3.5 rounded bg-light-error-container text-light-on-error-container text-[13px] font-medium">
+                    {pick('Commande refusée par le service commercial', 'تم رفض الطلبية من طرف المصلحة التجارية')}
+                    {o.motifRefus ? ` : ${o.motifRefus}` : '.'}{' '}
+                    {pick('Le stock réservé a été réintégré.', 'تمت إعادة الكمية المحجوزة إلى المخزون.')}
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                    {ORDER_STEPS.map((st, idx) => {
+                      const done = idx <= activeStep;
+                      return (
+                        <div key={st.key} className="flex flex-col gap-1.5">
+                          <div
+                            className={`h-2 rounded-full ${
+                              done ? 'bg-brand-navy' : 'bg-light-surface-container'
+                            }`}
+                          />
+                          <span
+                            className={`text-[11px] font-label font-semibold ${
+                              done ? 'text-brand-navy' : 'text-light-on-surface-variant'
+                            }`}
+                          >
+                            {lang === 'ar' ? st.labelAr : st.labelFr}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div className="text-[12px] text-light-on-surface-variant border-t border-light-outline-variant pt-3 flex flex-wrap gap-x-4 gap-y-1">
+                  {o.items.map((it, idx) => (
+                    <span key={`${it.nom}-${idx}`}>
+                      <span dir="ltr" className="font-mono">{it.qty}×</span> {it.nom}
+                    </span>
+                  ))}
+                </div>
+              </article>
+            );
+          })
+        )}
+      </div>
+    </PublicShell>
+  );
+};
+
+export const ConnexionView: React.FC = () => {
+  const {
+    localites,
+    user,
+    prefillLoginCode,
+    loginUser,
+    logoutUser,
+    lookupRecoveryAccount,
+    forgotPasswordReset,
+    go,
+  } = useStore();
+  const { lang, pick, t } = useLanguage();
+  const [showPassword, setShowPassword] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+
+  const loginSchema = useMemo<Record<'identifier' | 'password', FieldSchema>>(
+    () => ({
+      identifier: {
+        rule: 'requiredText',
+        options: { minLength: 2, maxLength: 160, label: pick('Code compte ou e-mail', 'رمز الحساب أو البريد الإلكتروني') },
+      },
+      password: { rule: 'passwordLogin', options: { label: pick('Mot de passe', 'كلمة المرور') } },
+    }),
+    [pick]
+  );
+  const loginForm = useSmartForm(
+    { identifier: prefillLoginCode || '', password: '' },
+    loginSchema
+  );
+
+  useEffect(() => {
+    if (prefillLoginCode) {
+      loginForm.setFieldValue('identifier', prefillLoginCode);
+    }
+  }, [prefillLoginCode]);
+
+  const [forgotMode, setForgotMode] = useState(false);
+  const [recSentStep, setRecSentStep] = useState(false);
+  const [recMsg, setRecMsg] = useState('');
+
+  const recLookupSchema = useMemo<Record<'recIdentifier', FieldSchema>>(
+    () => ({
+      recIdentifier: {
+        rule: 'requiredText',
+        options: { minLength: 2, maxLength: 160, label: pick('Code compte ou e-mail', 'رمز الحساب أو البريد الإلكتروني') },
+      },
+    }),
+    [pick]
+  );
+  const recLookupForm = useSmartForm({ recIdentifier: '' }, recLookupSchema);
+
+  const recResetSchema = useMemo<Record<'recOtpInput' | 'recNewPassword', FieldSchema>>(
+    () => ({
+      recOtpInput: { rule: 'otp', options: { label: pick('Code OTP', 'رمز التحقق OTP') } },
+      recNewPassword: { rule: 'passwordStrong', options: { label: pick('Nouveau mot de passe', 'كلمة المرور الجديدة') } },
+    }),
+    [pick]
+  );
+  const recResetForm = useSmartForm({ recOtpInput: '', recNewPassword: '' }, recResetSchema);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (loginForm.isSubmitting) return;
+    if (!loginForm.validateAll()) return;
+    loginForm.setIsSubmitting(true);
+    try {
+      const res = await loginUser(loginForm.values.identifier, loginForm.values.password);
+      if (!res.ok) {
+        setErrorMsg(res.error || pick('Identifiants invalides.', 'بيانات الدخول غير صحيحة.'));
+      } else {
+        setErrorMsg('');
+      }
+    } finally {
+      loginForm.setIsSubmitting(false);
+    }
+  };
+
+  const handleRequestRecoveryOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (recLookupForm.isSubmitting) return;
+    if (!recLookupForm.validateAll()) return;
+    recLookupForm.setIsSubmitting(true);
+    try {
+      const res = await lookupRecoveryAccount(recLookupForm.values.recIdentifier);
+      if (!res.ok) {
+        setRecMsg(res.error || pick('Demande refusée.', 'تعذر إرسال الطلب.'));
+        setRecSentStep(false);
+        return;
+      }
+      recResetForm.resetForm({ recOtpInput: '', recNewPassword: '' });
+      setRecSentStep(true);
+      setRecMsg('');
+    } finally {
+      recLookupForm.setIsSubmitting(false);
+    }
+  };
+
+  const handleConfirmRecovery = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (recResetForm.isSubmitting) return;
+    if (!recResetForm.validateAll()) return;
+    recResetForm.setIsSubmitting(true);
+    try {
+      const res = await forgotPasswordReset(
+        recLookupForm.values.recIdentifier,
+        recResetForm.values.recOtpInput,
+        recResetForm.values.recNewPassword
+      );
+      if (!res.ok) {
+        setRecMsg(res.error || pick('Impossible de réinitialiser le mot de passe.', 'تعذر إعادة تعيين كلمة المرور.'));
+        return;
+      }
+      loginForm.resetForm({
+        identifier: res.code || recLookupForm.values.recIdentifier,
+        password: '',
+      });
+      setForgotMode(false);
+      setRecSentStep(false);
+      recResetForm.resetForm({ recOtpInput: '', recNewPassword: '' });
+      setRecMsg('');
+    } finally {
+      recResetForm.setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <PublicShell>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start py-2">
+        <section className="lg:col-span-5 min-w-0 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-5 sm:p-8 flex flex-col gap-5 sm:gap-6">
+          <div className="flex flex-col items-center text-center gap-2">
+            <BrandLogo className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border border-light-outline-variant p-1" />
+            <h1 className="font-headline text-[22px] sm:text-[24px] font-semibold text-brand-navy">
+              {forgotMode
+                ? pick('Mot de passe oublié', 'نسيت كلمة المرور')
+                : pick('Connexion au portail', 'تسجيل الدخول إلى البوابة')}
+            </h1>
+            <p className="font-body text-[13px] sm:text-[14px] text-light-on-surface-variant">
+              {forgotMode
+                ? pick(
+                    'Réinitialisez votre mot de passe par code de confirmation OTP.',
+                    'أعد تعيين كلمة المرور عبر رمز التأكيد OTP.'
+                  )
+                : pick(
+                    'Identifiez-vous avec votre code compte (Cod_clt, code employé) ou votre adresse e-mail.',
+                    'قم بتسجيل الدخول برمز الحساب (Cod_clt أو رمز الموظف) أو البريد الإلكتروني.'
+                  )}
+            </p>
+          </div>
+
+          {user.authenticated && !forgotMode && (
+            <div className="p-3.5 rounded-lg bg-light-surface-container-low border border-brand-navy/30 flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-[11px] font-label font-semibold text-light-on-surface-variant">
+                  {pick('Session active', 'الجلسة النشطة')} ({trProfil(user.profilType || user.role, lang)})
+                </div>
+                <div className="text-[13px] font-semibold text-brand-navy truncate">
+                  {user.name}{' '}
+                  {user.code ? (
+                    <span dir="ltr" className="font-mono">({user.code})</span>
+                  ) : null}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={logoutUser}
+                className="px-3 py-1.5 rounded border border-light-error text-light-error font-label text-[12px] font-semibold hover:bg-light-error-container whitespace-nowrap cursor-pointer"
+              >
+                {pick('Déconnexion', 'تسجيل الخروج')}
+              </button>
+            </div>
+          )}
+
+          {!forgotMode ? (
+            <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="login-email" className="font-label text-[13px] font-semibold">
+                  {pick('Code compte ou e-mail *', 'رمز الحساب أو البريد الإلكتروني *')}
+                </label>
+                <SmartInput
+                  id="login-email"
+                  type="text"
+                  autoComplete="username"
+                  placeholder={pick(
+                    'Ex. ADM-2278, EMP-2278, LIV-01, N7619 ou e-mail',
+                    'مثال: ADM-2278، EMP-2278، LIV-01، N7619 أو البريد الإلكتروني'
+                  )}
+                  maxLength={160}
+                  {...loginForm.getFieldProps('identifier')}
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label htmlFor="login-password" className="font-label text-[13px] font-semibold">
+                    {pick('Mot de passe *', 'كلمة المرور *')}
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setForgotMode(true);
+                      recLookupForm.resetForm({ recIdentifier: loginForm.values.identifier });
+                      setRecMsg('');
+                      setRecSentStep(false);
+                    }}
+                    className="text-[12px] font-label font-semibold text-brand-navy hover:underline cursor-pointer"
+                  >
+                    {pick('Mot de passe oublié ?', 'نسيت كلمة المرور؟')}
+                  </button>
+                </div>
+                <div className="flex gap-2 items-start min-w-0">
+                  <SmartInput
+                    id="login-password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    wrapperClassName="flex-1 min-w-0 flex flex-col gap-0.5"
+                    className="w-full rounded bg-light-surface-container-low border border-light-outline-variant px-3 py-2 text-[14px] font-mono"
+                    {...loginForm.getFieldProps('password')}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    className="px-3 py-2 rounded border border-light-outline-variant text-[12px] font-label font-semibold text-light-on-surface-variant hover:text-brand-navy cursor-pointer shrink-0"
+                  >
+                    {showPassword ? pick('Masquer', 'إخفاء') : pick('Afficher', 'إظهار')}
+                  </button>
+                </div>
+              </div>
+
+              {errorMsg && (
+                <div
+                  role="alert"
+                  className="p-3 rounded bg-light-error-container text-light-on-error-container text-[13px] font-medium"
+                >
+                  {errorMsg}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={loginForm.isSubmitting}
+                className="w-full py-2.5 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-[14px] font-semibold hover:brightness-95 disabled:opacity-60 cursor-pointer transition"
+              >
+                {pick('Se connecter', 'تسجيل الدخول')}
+              </button>
+            </form>
+          ) : !recSentStep ? (
+            <form onSubmit={handleRequestRecoveryOtp} noValidate className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="rec-id" className="font-label text-[13px] font-semibold">
+                  {pick('Votre code compte ou adresse e-mail *', 'رمز الحساب أو البريد الإلكتروني *')}
+                </label>
+                <SmartInput
+                  id="rec-id"
+                  type="text"
+                  placeholder={pick('Ex. N7619 ou nom@client-naftal.dz', 'مثال: N7619 أو nom@client-naftal.dz')}
+                  maxLength={160}
+                  {...recLookupForm.getFieldProps('recIdentifier')}
+                />
+              </div>
+              {recMsg && (
+                <div role="alert" className="p-3 rounded bg-light-error-container text-light-on-error-container text-[13px]">
+                  {recMsg}
+                </div>
+              )}
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setForgotMode(false)}
+                  className="px-4 py-2.5 rounded border border-light-outline-variant text-[13px] font-label font-semibold cursor-pointer"
+                >
+                  {pick('Retour', 'رجوع')}
+                </button>
+                <button
+                  type="submit"
+                  disabled={recLookupForm.isSubmitting}
+                  className="flex-1 py-2.5 rounded bg-brand-navy text-light-on-primary font-label text-[13px] font-semibold hover:bg-light-primary disabled:opacity-60 cursor-pointer"
+                >
+                  {pick('Envoyer le code OTP', 'إرسال رمز التحقق OTP')}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <form onSubmit={handleConfirmRecovery} noValidate className="flex flex-col gap-4">
+              <div className="p-3 rounded bg-light-surface-container-low border border-brand-navy/30 text-[13px]">
+                {t('forgotOtpSentNotice')}
+              </div>
+              <SmartInput
+                id="rec-otp"
+                type="text"
+                dir="ltr"
+                placeholder={pick('Code OTP à 6 chiffres *', 'رمز OTP من 6 أرقام *')}
+                maxLength={6}
+                className="w-full rounded bg-light-surface-container-low border border-light-outline-variant px-3 py-2 text-[14px] font-mono tracking-widest"
+                {...recResetForm.getFieldProps('recOtpInput')}
+              />
+              <div className="flex flex-col gap-1">
+                <SmartInput
+                  id="rec-new-pwd"
+                  type="password"
+                  autoComplete="new-password"
+                  placeholder={pick(
+                    'Nouveau mot de passe (min. 8 car., lettre + chiffre) *',
+                    'كلمة مرور جديدة (8 أحرف على الأقل، حرف + رقم) *'
+                  )}
+                  maxLength={128}
+                  {...recResetForm.getFieldProps('recNewPassword')}
+                />
+                <PasswordStrengthMeter password={recResetForm.values.recNewPassword} />
+              </div>
+              {recMsg && (
+                <div role="alert" className="p-3 rounded bg-light-error-container text-light-on-error-container text-[13px]">
+                  {recMsg}
+                </div>
+              )}
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setRecSentStep(false)}
+                  className="px-4 py-2.5 rounded border border-light-outline-variant text-[13px] font-label font-semibold cursor-pointer"
+                >
+                  {pick('Annuler', 'إلغاء')}
+                </button>
+                <button
+                  type="submit"
+                  disabled={recResetForm.isSubmitting}
+                  className="flex-1 py-2.5 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-[13px] font-semibold hover:brightness-95 disabled:opacity-60 cursor-pointer"
+                >
+                  {pick('Réinitialiser', 'إعادة التعيين')}
+                </button>
+              </div>
+            </form>
+          )}
+
+          <p className="text-center font-body text-[14px] text-light-on-surface-variant">
+            {pick('Pas encore de compte ?', 'ليس لديك حساب بعد؟')}{' '}
+            <button
+              type="button"
+              onClick={() => go('inscription')}
+              className="font-semibold text-brand-navy hover:underline cursor-pointer"
+            >
+              {pick('Créer un compte', 'إنشاء حساب')}
+            </button>
+          </p>
+        </section>
+
+        <section className="lg:col-span-7 min-w-0 flex flex-col gap-4">
+          <div className="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-4 sm:p-6 flex flex-col gap-4">
+            <div>
+              <h2 className="font-headline text-[20px] font-semibold text-brand-navy">
+                {pick(
+                  'Les 7 profils officiels du portail NAFTAL SERVICE',
+                  'الأدوار والملفات الرسمية السبعة لبوابة نفطال سيرفيس'
+                )}
+              </h2>
+              <p className="text-[13px] text-light-on-surface-variant mt-1">
+                {t('loginSecurityNotice')}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {PROFILE_LOGIN_PRESETS.map((preset) => (
+                <article
+                  key={preset.code}
+                  className="rounded-lg bg-light-surface-container-low border border-light-outline-variant p-4 flex flex-col justify-between gap-3"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-label text-[11px] font-semibold px-2 py-0.5 rounded bg-brand-navy text-light-on-primary">
+                        {trProfil(preset.roleBadge, lang)}
+                      </span>
+                      <span className="font-mono text-[12px] font-bold text-brand-navy" dir="ltr">
+                        {preset.code}
+                      </span>
+                    </div>
+                    <h3 className="font-headline text-[15px] font-semibold text-light-on-surface mt-2">
+                      {preset.label}
+                    </h3>
+                    <p className="text-[12px] text-light-on-surface-variant mt-0.5">
+                      {trProfilePresetDesc(preset.code, preset.desc, lang)}
+                    </p>
+                    <div className="mt-2 pt-2 border-t border-light-outline-variant font-mono text-[11px] text-light-on-surface-variant">
+                      <span>
+                        {pick('Identifiant :', 'المعرّف :')} <span dir="ltr">{preset.email}</span>
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      loginForm.setFieldValue('identifier', preset.code);
+                      loginForm.setFieldValue('password', '');
+                      setErrorMsg('');
+                    }}
+                    className="w-full py-1.5 rounded border border-brand-navy text-brand-navy font-label text-[12px] font-semibold hover:bg-brand-navy hover:text-light-on-primary cursor-pointer transition-colors"
+                  >
+                    {t('loginFillBtn')} ({preset.code})
+                  </button>
+                </article>
+              ))}
+            </div>
+
+            <div className="p-4 rounded-lg bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-label text-[12px] font-semibold text-brand-navy">
+                  {t('loginLocalitesTitle')}
+                </span>
+              </div>
+              <select
+                aria-label={pick('Choisir un identifiant client', 'اختر معرف زبون')}
+                defaultValue=""
+                onChange={(e) => {
+                  if (!e.target.value) return;
+                  loginForm.setFieldValue('identifier', e.target.value);
+                  loginForm.setFieldValue('password', '');
+                  setErrorMsg('');
+                }}
+                className="w-full rounded bg-light-surface-container-lowest border border-light-outline-variant px-3 py-2 text-[13px]"
+              >
+                <option value="">
+                  {pick(
+                    `— Sélectionner un code client (${localites.length} localités PVA / GL / GD) —`,
+                    `— اختر رمز زبون (${localites.length} نقطة بيع PVA / GL / GD) —`
+                  )}
+                </option>
+                {localites.map((c) => (
+                  <option key={`${c.id}-${c.code}`} value={c.code}>
+                    [{c.type}] {c.code} — {c.nom}{c.codeSecondary ? ` (${c.codeSecondary})` : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </section>
+      </div>
+    </PublicShell>
+  );
+};
+
+export const InscriptionView: React.FC = () => {
+  const { annexes, registerUser, go } = useStore();
+  const { lang, pick } = useLanguage();
+  const [typeCompte, setTypeCompte] = useState('PVA (Point de Vente Agréé)');
+  const [annexe, setAnnexe] = useState(
+    annexes[0]?.nom ?? 'Annexe commerciale — Mostaganem (CDS 2278)'
+  );
+  const [errorMsg, setErrorMsg] = useState('');
+
+  const isStationOrCompany =
+    typeCompte.startsWith('Station') ||
+    typeCompte.includes('S/S GD') ||
+    typeCompte.includes('Entreprise');
+
+  const signupSchema = useMemo<
+    Record<
+      'code' | 'name' | 'email' | 'tel' | 'adresse' | 'password' | 'confirmPassword',
+      FieldSchema
+    >
+  >(
+    () => ({
+      code: { rule: 'accountCode', options: { required: false, label: pick('Code compte', 'رمز الحساب') } },
+      name: {
+        rule: isStationOrCompany ? 'entityName' : 'personName',
+        options: {
+          label: isStationOrCompany
+            ? pick('Raison sociale', 'الاسم التجاري / المحطة')
+            : pick('Nom complet', 'الاسم الكامل'),
+        },
+      },
+      email: { rule: 'email', options: { label: pick('E-mail', 'البريد الإلكتروني') } },
+      tel: { rule: 'phone', options: { label: pick('Téléphone', 'رقم الهاتف') } },
+      adresse: { rule: 'address', options: { label: pick('Adresse', 'العنوان') } },
+      password: { rule: 'passwordStrong', options: { label: pick('Mot de passe', 'كلمة المرور') } },
+      confirmPassword: {
+        rule: 'confirmPassword',
+        options: (vals) => ({ matchValue: vals.password, label: pick('Confirmation', 'تأكيد كلمة المرور') }),
+      },
+    }),
+    [isStationOrCompany, pick]
+  );
+
+  const {
+    values,
+    validateAll,
+    getFieldProps,
+    isSubmitting,
+    setIsSubmitting,
+  } = useSmartForm(
+    {
+      code: '',
+      name: '',
+      email: '',
+      tel: '',
+      adresse: '',
+      password: '',
+      confirmPassword: '',
+    },
+    signupSchema
+  );
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isSubmitting) return;
+    if (!validateAll()) return;
+    setIsSubmitting(true);
+    try {
+      const res = await registerUser({
+        code: values.code,
+        name: values.name,
+        email: values.email,
+        tel: values.tel,
+        typeCompte,
+        annexe,
+        adresse: values.adresse,
+        password: values.password,
+      });
+      if (!res.ok) {
+        setErrorMsg(res.error || pick('Impossible de créer le compte.', 'تعذر إنشاء الحساب.'));
+      } else {
+        setErrorMsg('');
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <PublicShell>
+      <div className="flex justify-center py-2 sm:py-4">
+        <section className="w-full max-w-2xl rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-5 sm:p-8 flex flex-col gap-6">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+            <BrandLogo className="w-14 h-14 rounded-full object-cover border border-light-outline-variant p-0.5 shrink-0" />
+            <div>
+              <h1 className="font-headline text-[22px] sm:text-[24px] font-semibold text-brand-navy">
+                {pick('Créer un compte NAFTAL SERVICE', 'إنشاء حساب نفطال للخدمات')}
+              </h1>
+              <p className="font-body text-[13px] sm:text-[14px] text-light-on-surface-variant">
+                {pick(
+                  "Ouvrez un compte client dédié (Client PVA/GL/GD, Station S/S GD ou Entreprise). Les comptes internes sont attribués par l'Administrateur.",
+                  'افتح حساب زبون مخصصاً (PVA/GL/GD، محطة S/S GD أو مؤسسة). الحسابات الداخلية تمنح من طرف المسؤول.'
+                )}
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={handleSubmit} noValidate className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+            <SmartInput
+              id="reg-code"
+              type="text"
+              placeholder={pick('Code client souhaité (ex. N9901, C3480)', 'رمز الزبون المطلوب (مثال: N9901، C3480)')}
+              maxLength={24}
+              hint={pick('Optionnel — généré automatiquement si vide.', 'اختياري — يتم إنشاؤه تلقائياً إذا بقي فارغاً.')}
+              className="w-full rounded bg-light-surface-container-low border border-light-outline-variant px-3 py-2.5 text-[14px] font-mono uppercase"
+              {...getFieldProps('code')}
+            />
+            <SmartInput
+              id="reg-name"
+              type="text"
+              placeholder={
+                isStationOrCompany
+                  ? pick('Raison sociale / Station *', 'الاسم التجاري / المحطة *')
+                  : pick('Nom complet (lettres uniquement) *', 'الاسم الكامل (أحرف فقط) *')
+              }
+              maxLength={120}
+              className="w-full rounded bg-light-surface-container-low border border-light-outline-variant px-3 py-2.5 text-[14px]"
+              {...getFieldProps('name')}
+            />
+            <SmartInput
+              id="reg-email"
+              type="email"
+              placeholder={pick('E-mail (ex. contact@station.dz) *', 'البريد الإلكتروني (مثال: contact@station.dz) *')}
+              maxLength={160}
+              showSuccess
+              className="w-full rounded bg-light-surface-container-low border border-light-outline-variant px-3 py-2.5 text-[14px]"
+              {...getFieldProps('email')}
+            />
+            <SmartInput
+              id="reg-tel"
+              type="tel"
+              placeholder={pick('Téléphone (ex. 0550 88 12 00) *', 'رقم الهاتف (مثال: 0550 88 12 00) *')}
+              maxLength={16}
+              showSuccess
+              className="w-full rounded bg-light-surface-container-low border border-light-outline-variant px-3 py-2.5 text-[14px] font-mono"
+              {...getFieldProps('tel')}
+            />
+            <select
+              value={typeCompte}
+              onChange={(e) => setTypeCompte(e.target.value)}
+              aria-label={pick('Profil du compte', 'نوع الحساب')}
+              className="rounded bg-light-surface-container-low border border-light-outline-variant px-3 py-2.5 text-[14px]"
+            >
+              <option value="PVA (Point de Vente Agréé)">{trProfil('PVA (Point de Vente Agréé)', lang)}</option>
+              <option value="GL (Gérance Libre)">{trProfil('GL (Gérance Libre)', lang)}</option>
+              <option value="GD (Gestion Directe)">{trProfil('GD (Gestion Directe)', lang)}</option>
+              <option value="Station S/S GD">{trProfil('Station S/S GD', lang)}</option>
+              <option value="Entreprise">{trProfil('Entreprise', lang)}</option>
+            </select>
+            <select
+              value={annexe}
+              onChange={(e) => setAnnexe(e.target.value)}
+              aria-label={pick('Annexe de rattachement', 'الملحقة التجارية التابعة')}
+              className="rounded bg-light-surface-container-low border border-light-outline-variant px-3 py-2.5 text-[14px]"
+            >
+              {annexes.map((a) => (
+                <option key={a.id} value={a.nom}>
+                  {trAnnexe(a.nom, lang)}
+                </option>
+              ))}
+            </select>
+            <SmartInput
+              id="reg-addr"
+              type="text"
+              placeholder={pick('Adresse / Dépôt de rattachement *', 'العنوان / المستودع التابع *')}
+              maxLength={255}
+              wrapperClassName="md:col-span-2 flex flex-col gap-0.5 min-w-0"
+              className="w-full rounded bg-light-surface-container-low border border-light-outline-variant px-3 py-2.5 text-[14px]"
+              {...getFieldProps('adresse')}
+            />
+            <div className="flex flex-col gap-1">
+              <SmartInput
+                id="reg-pass"
+                type="password"
+                autoComplete="new-password"
+                placeholder={pick('Mot de passe (8+ car., lettre + chiffre) *', 'كلمة المرور (8+ أحرف، حرف + رقم) *')}
+                maxLength={128}
+                className="w-full rounded bg-light-surface-container-low border border-light-outline-variant px-3 py-2.5 text-[14px]"
+                {...getFieldProps('password')}
+              />
+              <PasswordStrengthMeter password={values.password} />
+            </div>
+            <SmartInput
+              id="reg-confirm"
+              type="password"
+              autoComplete="new-password"
+              placeholder={pick('Confirmer le mot de passe *', 'تأكيد كلمة المرور *')}
+              maxLength={128}
+              showSuccess
+              className="w-full rounded bg-light-surface-container-low border border-light-outline-variant px-3 py-2.5 text-[14px]"
+              {...getFieldProps('confirmPassword')}
+            />
+            {errorMsg && (
+              <div
+                role="alert"
+                className="md:col-span-2 p-3 rounded bg-light-error-container text-light-on-error-container text-[13px] font-medium"
+              >
+                {errorMsg}
+              </div>
+            )}
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="md:col-span-2 py-2.5 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-[14px] font-semibold hover:brightness-95 disabled:opacity-60 cursor-pointer"
+            >
+              {pick('Créer mon compte et accéder au portail', 'إنشاء حسابي والدخول إلى البوابة')}
+            </button>
+          </form>
+
+          <p className="text-center font-body text-[14px] text-light-on-surface-variant">
+            {pick('Déjà inscrit ?', 'لديك حساب بالفعل؟')}{' '}
+            <button
+              type="button"
+              onClick={() => go('connexion')}
+              className="font-semibold text-brand-navy hover:underline cursor-pointer"
+            >
+              {pick('Se connecter', 'تسجيل الدخول')}
+            </button>
+          </p>
+        </section>
+      </div>
+    </PublicShell>
+  );
+};

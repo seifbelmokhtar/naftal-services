@@ -1,0 +1,1092 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prototype Interactif | NAFTAL SERVICE</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="b57996f67241490f===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-navy': '#0A2458',
+        'brand-gold': '#F5A800',
+        'success': '#15803D',
+        'warning': '#D97706',
+        'light-primary': '#001035',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0A2458',
+        'light-on-primary-container': '#788DC7',
+        'light-secondary': '#805600',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FDAF11',
+        'light-on-secondary-container': '#694600',
+        'light-tertiary': '#270900',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#481800',
+        'light-on-tertiary-container': '#C67C59',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FAF8FE',
+        'light-on-background': '#1B1B1F',
+        'light-surface': '#FAF8FE',
+        'light-surface-dim': '#DBD9DE',
+        'light-surface-bright': '#FAF8FE',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F5F3F8',
+        'light-surface-container': '#EFEDF2',
+        'light-surface-container-high': '#E9E7ED',
+        'light-surface-container-highest': '#E3E2E7',
+        'light-on-surface': '#1B1B1F',
+        'light-surface-variant': '#E1E2ED',
+        'light-on-surface-variant': '#44464F',
+        'light-outline': '#757780',
+        'light-outline-variant': '#C5C6D1',
+        'light-inverse-surface': '#303034',
+        'light-inverse-on-surface': '#F2F0F5',
+        'light-inverse-primary': '#B2C5FF',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#B2C5FF',
+        'dark-on-primary': '#172E62',
+        'dark-primary-container': '#0A2458',
+        'dark-on-primary-container': '#788DC7',
+        'dark-secondary': '#FFC876',
+        'dark-on-secondary': '#442C00',
+        'dark-secondary-container': '#F3A700',
+        'dark-on-secondary-container': '#624100',
+        'dark-tertiary': '#FFB695',
+        'dark-on-tertiary': '#542105',
+        'dark-tertiary-container': '#481800',
+        'dark-on-tertiary-container': '#C67C59',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#121317',
+        'dark-on-background': '#E3E2E7',
+        'dark-surface': '#121317',
+        'dark-surface-dim': '#121317',
+        'dark-surface-bright': '#38393D',
+        'dark-surface-container-lowest': '#0D0E12',
+        'dark-surface-container-low': '#1B1B1F',
+        'dark-surface-container': '#1F1F23',
+        'dark-surface-container-high': '#292A2E',
+        'dark-surface-container-highest': '#343439',
+        'dark-on-surface': '#E3E2E7',
+        'dark-surface-variant': '#44464F',
+        'dark-on-surface-variant': '#C5C6D1',
+        'dark-outline': '#8F909A',
+        'dark-outline-variant': '#44464F',
+        'dark-inverse-surface': '#E3E2E7',
+        'dark-inverse-on-surface': '#303034',
+        'dark-inverse-primary': '#485D93',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Red Hat Text"', 'sans-serif'],
+        'body': ['"Radio Canada Big"', 'sans-serif'],
+        'label': ['"Radio Canada Big"', 'sans-serif'],
+        'mono': ['"Fira Code"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '50px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '250ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&amp;family=Radio+Canada+Big:wght@400;500;600;700&amp;family=Red+Hat+Text:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col">
+
+  <div id="app" class="min-h-screen flex flex-col"></div>
+
+  <!-- Toast Container -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 hidden items-center gap-gutter-sm px-gutter-lg py-3 rounded-lg bg-brand-navy text-light-on-primary border border-brand-gold">
+    <span class="material-symbols-outlined text-brand-gold text-[20px]" aria-hidden="true">check_circle</span>
+    <span id="toast-msg" class="font-label text-label-md"></span>
+  </div>
+
+<script data-stitch-original-script="b9b4d37c90c223e9===../../uploads/photo_2026-12-08_19-29-16-d266ea.jpg">
+(function () {
+  const LOGO = 'https://lh3.googleusercontent.com/aida/ALJJyrB16SHDHSdyO75tiFEeXhb4HJLvqToWEw-Xz9mC27g-WMyyN4hFUmYbApeKUvm7ph2f9FUsOZA9N0SEc6Y0PDvmLe9mcI-SZ5vAez93h_33fAsiIt60Gw2Z340uHQ0Ly4pbRPJQvC9hUcX6TiaElG5I6LnGzZjA5oP2WD98IusKHNP3zZEX7P2M_-QgKxS4OjIbRXaD9pmdibIYxVs6xbTFG0AiwvyFdlgbE1mbN7Dq7aNdBXfBXtVxrg';
+
+  const state = {
+    route: 'accueil',
+    selectedProductId: 1,
+    selectedOrderId: 'CMD-2026-0411',
+    catalogCategory: 'Toutes',
+    catalogQuery: '',
+    orderFilter: '',
+    user: {
+      name: 'Karim Benali',
+      role: 'Administrateur',
+      email: 'k.benali@naftal-service.dz',
+      telephone: '0550 88 12 00',
+      annexe: 'Annexe commerciale — Mostaganem'
+    },
+    products: [
+      { id: 1, nom: 'Naftilia Sirghaz 10W40 P', ref: 'LUB-10W40-P', cat: 'Lubrifiants', sub: 'Huiles Sirghaz', prix: 3450, unite: 'Bidon 5L', stock: 148, icon: 'oil_barrel', desc: 'Huile semi-synthétique haute performance formulée pour moteurs GPL/Sirghaz.' },
+      { id: 2, nom: 'Synthoil High Tech 5W-40', ref: 'LUB-5W40', cat: 'Lubrifiants', sub: 'Huiles moteur', prix: 5200, unite: 'Bidon 5L', stock: 64, icon: 'oil_barrel', desc: 'Lubrifiant 100 % synthétique pour flottes professionnelles et véhicules légers.' },
+      { id: 3, nom: 'Pneumatique 195/65 R15 95H XL', ref: 'PNE-19565', cat: 'Pneumatiques', sub: 'Tourisme', prix: 11400, unite: 'Unité', stock: 36, icon: 'tire_repair', desc: 'Pneu renforcé toutes saisons adapté aux trajets inter-wilayas.' },
+      { id: 4, nom: 'Bouteille gaz butane (B13)', ref: 'GPL-B13-STD', cat: 'GPL & Butane', sub: 'Bouteilles', prix: 200, unite: 'Bouteille', stock: 420, icon: 'propane_tank', desc: 'Bouteille de gaz butane standard 13 kg consignée.' },
+      { id: 5, nom: 'Glaceol 2L', ref: 'LIQ-GLC-2L', cat: 'Liquides', sub: 'Refroidissement', prix: 750, unite: 'Bidon 2L', stock: 12, icon: 'water_drop', desc: 'Liquide de refroidissement haute protection -25°C.' },
+      { id: 6, nom: 'Kit Batterie sèche 60 AH', ref: 'BAT-60AH-KIT', cat: 'Batteries', sub: 'Démarrage', prix: 14200, unite: 'Kit', stock: 24, icon: 'battery_charging_full', desc: 'Batterie sèche 60 AH livrée avec eau acidulée 1.28.' }
+    ],
+    cart: [
+      { productId: 1, qty: 10 },
+      { productId: 3, qty: 4 }
+    ],
+    orders: [
+      { id: 'CMD-2026-0412', date: '08/12/2026', client: 'Station El-Hachem', total: 145800, statut: 'en_attente', annexe: 'Annexe Mostaganem', mode: 'Livraison à domicile', adresse: 'Route Nationale 11, Mostaganem', items: [{ nom: 'Naftilia Sirghaz 10W40 P', depot: 'Dépôt Principal', qty: 40, pu: 3450 }, { nom: 'Glaceol 2L', depot: 'Dépôt Salamandre', qty: 10, pu: 780 }] },
+      { id: 'CMD-2026-0411', date: '07/12/2026', client: 'Sarl Oran Lubrifiants', total: 328500, statut: 'acceptee', annexe: 'Annexe Mostaganem', mode: 'Livraison à domicile', adresse: 'Zone Industrielle Es-Sénia, Oran', items: [{ nom: 'Naftilia Sirghaz 10W40 P', depot: 'Dépôt Principal', qty: 40, pu: 3450 }, { nom: 'Glaceol 2L', depot: 'Dépôt Salamandre', qty: 25, pu: 750 }, { nom: 'Pneumatique 195/65 R15 95H XL', depot: 'Dépôt Principal', qty: 15, pu: 11450 }] },
+      { id: 'CMD-2026-0410', date: '07/12/2026', client: 'Ets Mosta Pneus', total: 218000, statut: 'en_livraison', annexe: 'Annexe Mostaganem', mode: 'Livraison à domicile', adresse: 'Route de Mazagran, Mostaganem', items: [{ nom: 'Pneumatique 195/65 R15 95H XL', depot: 'Dépôt Principal', qty: 19, pu: 11400 }] },
+      { id: 'CMD-2026-0409', date: '06/12/2026', client: 'EURL Transport Dahra', total: 92400, statut: 'livree', annexe: 'Annexe Mostaganem', mode: 'Livraison à domicile', adresse: 'Sidi Lakhdar, Mostaganem', items: [{ nom: 'Kit Batterie sèche 60 AH', depot: 'Dépôt Principal', qty: 6, pu: 15400 }] }
+    ],
+    deliveries: [
+      { id: 1, cmd: 'CMD-2026-0411', client: 'Sarl Oran Lubrifiants', tel: '0550 42 18 90', adresse: 'Zone Industrielle Es-Sénia, Oran', prevue: '09/12/2026', livreur: '', statut: 'a_affecter' },
+      { id: 2, cmd: 'CMD-2026-0410', client: 'Ets Mosta Pneus', tel: '0771 39 04 12', adresse: 'Route de Mazagran, Mostaganem', prevue: '08/12/2026', livreur: 'Yacine Boudjemaa', statut: 'en_cours' },
+      { id: 3, cmd: 'CMD-2026-0409', client: 'EURL Transport Dahra', tel: '0662 11 84 55', adresse: 'Sidi Lakhdar, Mostaganem', prevue: '06/12/2026', livreur: 'Sofiane Khelifi', statut: 'livree' }
+    ],
+    movements: [
+      { date: '08/12/2026 09:15', produit: 'Naftilia Sirghaz 10W40 P', depot: 'Dépôt Principal', type: 'entree', qty: 120, motif: 'Approvisionnement usine Arzew' }
+    ],
+    claims: [
+      { id: 1, sujet: 'Écart sur quantité livrée — Bidons 10W40', client: 'Station El-Hachem', date: '08/12/2026 10:15', cmd: 'CMD-2026-0412', statut: 'en_cours', desc: 'Deux cartons de Naftilia Sirghaz 10W40 P manquaient lors du déchargement.', reponse: '' },
+      { id: 2, sujet: 'Demande de duplicata de facture', client: 'EURL Transport Dahra', date: '06/12/2026 16:40', cmd: 'CMD-2026-0409', statut: 'traitee', desc: 'Pourriez-vous renvoyer la facture PDF signée pour notre service comptable ?', reponse: 'Duplicata transmis par e-mail et disponible dans votre espace commandes.' }
+    ],
+    notifications: [
+      { id: 1, titre: 'Nouvelle commande CMD-2026-0412', msg: 'Station El-Hachem a soumis une commande de 145 800,00 DA à valider.', date: '08/12/2026 10:12', lu: false },
+      { id: 2, titre: 'Seuil bas atteint — Glaceol 2L', msg: 'Le stock disponible au Dépôt Salamandre est passé sous le seuil (12 unités).', date: '08/12/2026 09:05', lu: false },
+      { id: 3, titre: 'Livraison confirmée — CMD-2026-0409', msg: 'Sofiane Khelifi a clôturé la livraison chez EURL Transport Dahra.', date: '06/12/2026 14:20', lu: true }
+    ],
+    users: [
+      { name: 'Karim Benali', email: 'k.benali@naftal-service.dz', tel: '0550 88 12 00', role: 'Administrateur', actif: true },
+      { name: 'Yacine Boudjemaa', email: 'y.boudjemaa@naftal-service.dz', tel: '0770 41 29 10', role: 'Livreur', actif: true }
+    ],
+    categories: [
+      { nom: 'Lubrifiants', count: 42, subs: 'Huiles Sirghaz, Huiles moteur essence, Huiles diesel' },
+      { nom: 'Pneumatiques', count: 38, subs: 'Tourisme, Utilitaire, Poids lourd' },
+      { nom: 'GPL & Butane', count: 18, subs: 'Bouteilles B13, Détendeurs, Filtres GPL' },
+      { nom: 'Batteries & Liquides', count: 28, subs: 'Batteries 60 AH, Glaceol, Eau déminéralisée' }
+    ]
+  };
+
+  function fmtDA(n) {
+    return Number(n || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' DA';
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    document.getElementById('toast-msg').textContent = msg;
+    el.classList.remove('hidden');
+    el.classList.add('flex');
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => {
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }, 3200);
+  }
+
+  function statusBadge(s) {
+    const map = {
+      en_attente: ['En attente', 'bg-light-secondary-container text-light-on-secondary-container'],
+      acceptee: ['Confirmée', 'bg-light-surface-container text-brand-navy'],
+      en_preparation: ['En préparation', 'bg-light-surface-container text-brand-navy'],
+      prete: ['Prête', 'bg-light-surface-container text-brand-navy'],
+      en_livraison: ['En cours de livraison', 'bg-brand-navy text-light-on-primary'],
+      livree: ['Livrée', 'bg-success text-light-on-primary'],
+      a_affecter: ['À affecter', 'bg-light-secondary-container text-light-on-secondary-container'],
+      en_cours: ['En cours', 'bg-light-secondary-container text-light-on-secondary-container'],
+      traitee: ['Traitée', 'bg-success text-light-on-primary']
+    };
+    const [label, cls] = map[s] || [s, 'bg-light-surface-container text-light-on-surface'];
+    return `<span class="px-2.5 py-1 rounded-full ${cls} font-label text-label-sm">${label}</span>`;
+  }
+
+  function go(route, extra = {}) {
+    Object.assign(state, extra);
+    state.route = route;
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function cartCount() {
+    return state.cart.reduce((s, i) => s + i.qty, 0);
+  }
+
+  function publicShell(content) {
+    const count = cartCount();
+    return `
+      <header class="bg-brand-navy text-light-on-primary sticky top-0 z-30 border-b border-light-primary-container">
+        <div class="max-w-7xl mx-auto px-page-margin h-16 flex items-center justify-between gap-gutter-md">
+          <button type="button" data-nav="accueil" class="flex items-center gap-gutter-sm text-left">
+            <img src="${LOGO}" alt="Logo NAFTAL SERVICE" class="w-10 h-10 rounded-full object-cover bg-light-surface-container-lowest p-0.5">
+            <div class="flex flex-col">
+              <span class="font-headline text-title-md text-light-on-primary tracking-tight">NAFTAL <span class="text-brand-gold">SERVICE</span></span>
+              <span class="font-label text-label-sm text-light-on-primary-container hidden sm:inline">Annexe commerciale · Mostaganem</span>
+            </div>
+          </button>
+          <nav aria-label="Navigation publique" class="flex items-center gap-gutter-sm flex-wrap">
+            <button type="button" data-nav="accueil" class="px-gutter-sm py-2 rounded text-label-md font-label ${state.route === 'accueil' ? 'bg-light-primary text-brand-gold' : 'text-light-on-primary hover:bg-light-primary'}">Accueil</button>
+            <button type="button" data-nav="catalogue" class="px-gutter-sm py-2 rounded text-label-md font-label ${state.route === 'catalogue' || state.route === 'produit-detail' ? 'bg-light-primary text-brand-gold' : 'text-light-on-primary hover:bg-light-primary'}">Catalogue</button>
+            <button type="button" data-nav="panier" class="px-gutter-sm py-2 rounded text-label-md font-label inline-flex items-center gap-1 ${state.route === 'panier' ? 'bg-light-primary text-brand-gold' : 'text-light-on-primary border border-light-on-primary-container hover:bg-light-primary'}">
+              <span class="material-symbols-outlined text-[16px]">shopping_cart</span>
+              <span>Panier (${count})</span>
+            </button>
+            <button type="button" data-nav="connexion" class="px-gutter-sm py-2 rounded text-label-md font-label text-light-on-primary border border-light-on-primary-container hover:bg-light-primary">Connexion</button>
+            <button type="button" data-nav="dashboard" class="px-gutter-md py-2 rounded text-label-md font-label bg-light-secondary-container text-light-on-secondary-container hover:brightness-95">Espace gestion</button>
+          </nav>
+        </div>
+      </header>
+      <main class="flex-1 max-w-7xl w-full mx-auto px-page-margin py-gutter-xl flex flex-col gap-gutter-xl">${content}</main>
+      <footer class="border-t border-light-outline-variant bg-light-surface-container-lowest py-gutter-lg">
+        <div class="max-w-7xl mx-auto px-page-margin text-center text-body-sm text-light-on-surface-variant">
+          NAFTAL SERVICE · Gestion des services commerciaux · Annexe commerciale Mostaganem
+        </div>
+      </footer>
+    `;
+  }
+
+  function appShell(content) {
+    const unread = state.notifications.filter(n => !n.lu).length;
+    const navItems = [
+      ['dashboard', 'dashboard', 'Tableau de bord'],
+      ['catalogue', 'inventory_2', 'Catalogue (Public)'],
+      ['commandes', 'shopping_cart', 'Commandes'],
+      ['livraisons', 'local_shipping', 'Livraisons'],
+      ['reclamations', 'support_agent', 'Réclamations'],
+      ['stocks', 'warehouse', 'Stocks'],
+      ['categories', 'sell', 'Catégories'],
+      ['utilisateurs', 'group', 'Utilisateurs'],
+      ['roles', 'shield_person', 'Rôles & permissions'],
+      ['annexes', 'apartment', 'Annexes & dépôts'],
+      ['rapports', 'monitoring', 'Rapports'],
+      ['notifications', 'notifications', `Notifications${unread ? ` (${unread})` : ''}`],
+      ['profil', 'manage_accounts', 'Mon profil']
+    ];
+    return `
+      <div class="min-h-screen flex flex-1">
+        <aside class="hidden lg:flex w-64 shrink-0 min-h-screen bg-brand-navy text-light-on-primary flex-col justify-between border-r border-light-primary-container">
+          <div class="flex flex-col">
+            <button type="button" data-nav="dashboard" class="p-gutter-md border-b border-light-primary-container flex items-center gap-gutter-sm text-left">
+              <img src="${LOGO}" alt="NAFTAL SERVICE" class="w-10 h-10 rounded-full object-cover bg-light-surface-container-lowest p-0.5">
+              <div class="flex flex-col">
+                <span class="font-headline text-title-md text-light-on-primary">NAFTAL <span class="text-brand-gold">SERVICE</span></span>
+                <span class="font-label text-label-sm text-light-on-primary-container">Mostaganem</span>
+              </div>
+            </button>
+            <nav aria-label="Navigation principale" class="p-gutter-sm flex flex-col gap-1">
+              <div class="px-gutter-sm py-2 font-label text-label-sm uppercase tracking-wider text-light-on-primary-container">Mon espace</div>
+              ${navItems.map(([id, icon, label]) => `
+                <button type="button" data-nav="${id}" class="w-full text-left px-gutter-sm py-2 rounded flex items-center gap-gutter-sm font-label text-label-md transition-colors duration-state-change ${state.route === id ? 'bg-light-secondary-container text-light-on-secondary-container' : 'text-light-on-primary hover:bg-light-primary'}">
+                  <span class="material-symbols-outlined text-[19px]" aria-hidden="true">${icon}</span>
+                  <span>${label}</span>
+                </button>
+              `).join('')}
+            </nav>
+          </div>
+          <div class="p-gutter-md border-t border-light-primary-container flex flex-col gap-gutter-sm">
+            <div class="font-body text-body-sm text-light-on-primary-container">${state.user.name} · ${state.user.role}</div>
+            <button type="button" data-nav="accueil" class="w-full py-2 px-gutter-sm rounded border border-light-on-primary-container text-light-on-primary font-label text-label-md inline-flex items-center justify-center gap-gutter-xs hover:bg-light-primary">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+              <span>Déconnexion</span>
+            </button>
+          </div>
+        </aside>
+        <div class="flex-1 flex flex-col min-w-0">
+          <header class="h-16 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-lg flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-sm">
+              <span data-design-text-token="title-md" class="font-headline text-title-md text-brand-navy">Portail de gestion · Annexe Mostaganem</span>
+            </div>
+            <div class="flex items-center gap-gutter-sm">
+              <button type="button" data-nav="accueil" class="px-gutter-md py-1.5 rounded border border-light-outline-variant text-brand-navy font-label text-label-md hover:bg-light-surface-container-low">Site public</button>
+              <button type="button" data-nav="notifications" class="px-gutter-md py-1.5 rounded border border-light-outline-variant text-brand-navy font-label text-label-md inline-flex items-center gap-gutter-xs hover:bg-light-surface-container-low">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">notifications</span>
+                <span>Notifications (${unread})</span>
+              </button>
+            </div>
+          </header>
+          <main class="flex-1 p-gutter-lg flex flex-col gap-gutter-lg max-w-7xl w-full mx-auto">${content}</main>
+        </div>
+      </div>
+    `;
+  }
+
+  function viewAccueil() {
+    return publicShell(`
+      <section class="rounded-xl bg-brand-navy text-light-on-primary p-gutter-xl lg:p-section">
+        <div class="grid grid-cols-1 lg:grid-cols-12 items-center gap-gutter-xl">
+          <div class="lg:col-span-7 flex flex-col items-start gap-gutter-md">
+            <span class="inline-flex items-center gap-gutter-xs px-3 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md">
+              <span class="material-symbols-outlined text-[16px]">bolt</span>
+              <span>Votre énergie, notre engagement</span>
+            </span>
+            <h1 class="font-headline text-display-lg-mobile lg:text-display-lg text-light-on-primary">NAFTAL SERVICE</h1>
+            <p class="font-body text-body-lg text-light-inverse-primary max-w-prose">Un portail simple pour consulter les produits, passer vos commandes et suivre vos livraisons depuis l'annexe commerciale de Mostaganem.</p>
+            <div class="flex flex-wrap gap-gutter-md pt-gutter-sm">
+              <button type="button" data-nav="inscription" class="px-gutter-lg py-3 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-label-lg hover:brightness-95">Créer mon compte</button>
+              <button type="button" data-nav="catalogue" class="px-gutter-lg py-3 rounded border border-light-on-primary-container text-light-on-primary font-label text-label-lg hover:bg-light-primary">Voir le catalogue</button>
+            </div>
+          </div>
+          <div class="lg:col-span-5 flex justify-center">
+            <div class="w-64 h-64 rounded-full bg-light-surface-container-lowest p-3 border-4 border-brand-gold">
+              <img src="${LOGO}" alt="Emblème NAFTAL SERVICE" class="w-full h-full rounded-full object-contain">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="flex flex-col gap-gutter-lg">
+        <div class="flex items-end justify-between">
+          <div>
+            <h2 class="font-headline text-headline-md text-brand-navy">Catalogue produits</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant">Cliquez sur un produit pour consulter sa fiche ou l'ajouter au panier.</p>
+          </div>
+          <button type="button" data-nav="catalogue" class="inline-flex items-center gap-1 font-label text-label-lg text-brand-navy hover:text-light-secondary">
+            <span>Tout le catalogue</span>
+            <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+          </button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
+          ${state.products.map(p => `
+            <article class="h-full rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md hover:border-brand-navy transition-colors duration-state-change">
+              <div class="w-11 h-11 rounded-md bg-brand-navy text-light-on-primary inline-flex items-center justify-center">
+                <span class="material-symbols-outlined text-[22px]">${p.icon}</span>
+              </div>
+              <div class="flex-1 flex flex-col gap-1">
+                <h3 class="font-headline text-title-lg text-light-on-surface">${p.nom}</h3>
+                <p class="font-body text-body-sm text-light-on-surface-variant">${p.cat} · Réf. ${p.ref}</p>
+              </div>
+              <div class="pt-gutter-sm border-t border-light-outline-variant flex items-center justify-between gap-2">
+                <span class="font-mono text-mono-md font-semibold text-brand-navy tabular-nums">${fmtDA(p.prix)}</span>
+                <button type="button" data-product="${p.id}" class="px-3 py-1.5 rounded bg-brand-navy text-light-on-primary font-label text-label-sm hover:bg-light-primary">Voir</button>
+              </div>
+            </article>
+          `).join('')}
+        </div>
+      </section>
+    `);
+  }
+
+  function viewCatalogue() {
+    const cats = ['Toutes', 'Lubrifiants', 'Pneumatiques', 'GPL & Butane', 'Batteries', 'Liquides'];
+    const filtered = state.products.filter(p =>
+      (state.catalogCategory === 'Toutes' || p.cat === state.catalogCategory) &&
+      (!state.catalogQuery || p.nom.toLowerCase().includes(state.catalogQuery.toLowerCase()) || p.ref.toLowerCase().includes(state.catalogQuery.toLowerCase()))
+    );
+    return publicShell(`
+      <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+        <div>
+          <h1 class="font-headline text-headline-lg text-brand-navy">Catalogue des produits</h1>
+          <p class="font-body text-body-md text-light-on-surface-variant">Vérifiez les disponibilités et ajoutez vos articles au panier.</p>
+        </div>
+        <div class="flex items-center gap-gutter-sm">
+          <button type="button" data-nav="produit-form" class="px-gutter-md py-2.5 rounded border border-brand-navy text-brand-navy font-label text-label-md hover:bg-brand-navy hover:text-light-on-primary">+ Ajouter un produit</button>
+          <button type="button" data-nav="panier" class="px-gutter-md py-2.5 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-label-md">Mon panier (${cartCount()})</button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-gutter-sm">
+        ${cats.map(c => `
+          <button type="button" data-cat="${c}" class="px-gutter-md py-2 rounded-full font-label text-label-md border ${state.catalogCategory === c ? 'bg-brand-navy text-light-on-primary border-brand-navy' : 'bg-light-surface-container-lowest text-light-on-surface border-light-outline-variant hover:border-brand-navy'}">${c}</button>
+        `).join('')}
+      </div>
+
+      <div class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex gap-gutter-sm">
+        <input id="cat-search" type="search" value="${state.catalogQuery}" placeholder="Rechercher par nom ou référence..." class="flex-1 rounded bg-light-surface-container-low border border-light-outline-variant text-body-md">
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
+        ${filtered.map(p => `
+          <article class="h-full rounded-lg bg-light-surface-container-lowest border border-light-outline-variant overflow-hidden flex flex-col">
+            <button type="button" data-product="${p.id}" class="h-36 bg-light-surface-container-low flex flex-col items-center justify-center gap-1 text-brand-navy border-b border-light-outline-variant hover:bg-light-surface-container">
+              <span class="material-symbols-outlined text-[40px]">${p.icon}</span>
+              <span class="font-label text-label-sm text-light-on-surface-variant">${p.ref}</span>
+            </button>
+            <div class="p-gutter-lg flex-1 flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-0.5 rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-sm">${p.sub}</span>
+                <span class="font-body text-body-sm ${p.stock < 20 ? 'text-light-error font-semibold' : 'text-success'}">Stock : ${p.stock}</span>
+              </div>
+              <div class="flex-1">
+                <h2 class="font-headline text-title-lg text-light-on-surface">${p.nom}</h2>
+                <p class="font-body text-body-sm text-light-on-surface-variant mt-1">${p.desc}</p>
+              </div>
+              <div class="pt-gutter-sm border-t border-light-outline-variant flex items-center justify-between gap-2">
+                <span class="font-mono text-title-md font-bold text-brand-navy tabular-nums">${fmtDA(p.prix)}</span>
+                <button type="button" data-add-cart="${p.id}" class="px-gutter-md py-2 rounded bg-brand-navy text-light-on-primary font-label text-label-sm hover:bg-light-primary">+ Panier</button>
+              </div>
+            </div>
+          </article>
+        `).join('')}
+      </div>
+    `);
+  }
+
+  function viewProduitDetail() {
+    const p = state.products.find(x => x.id === state.selectedProductId) || state.products[0];
+    return publicShell(`
+      <div><button type="button" data-nav="catalogue" class="font-label text-label-md text-brand-navy hover:underline">← Catalogue</button></div>
+      <article class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+        <div class="lg:col-span-5 bg-light-surface-container-low border-b lg:border-b-0 lg:border-r border-light-outline-variant p-gutter-xl flex flex-col items-center justify-center gap-gutter-md min-h-80">
+          <span class="material-symbols-outlined text-[84px] text-brand-navy">${p.icon}</span>
+          <span class="font-mono text-mono-md text-light-on-surface-variant">Réf. ${p.ref}</span>
+        </div>
+        <div class="lg:col-span-7 p-gutter-xl flex flex-col justify-between gap-gutter-lg">
+          <div class="flex flex-col gap-gutter-md">
+            <span class="self-start px-3 py-1 rounded-full bg-light-surface-container text-brand-navy font-label text-label-sm">${p.cat} · ${p.sub}</span>
+            <h1 class="font-headline text-headline-lg text-brand-navy">${p.nom}</h1>
+            <p class="font-body text-body-lg text-light-on-surface-variant">${p.desc}</p>
+            <div class="flex items-baseline gap-2">
+              <span class="font-mono text-display-lg-mobile font-bold text-brand-navy tabular-nums">${fmtDA(p.prix)}</span>
+              <span class="font-body text-body-md text-light-on-surface-variant">/ ${p.unite}</span>
+            </div>
+            <div class="font-body text-body-md text-success font-semibold">Disponible : ${p.stock} ${p.unite}</div>
+          </div>
+          <div class="pt-gutter-lg border-t border-light-outline-variant flex flex-wrap items-center gap-gutter-md">
+            <input id="detail-qty" type="number" min="1" max="${p.stock}" value="1" class="w-28 rounded bg-light-surface-container-low border border-light-outline-variant text-body-md">
+            <button type="button" data-add-cart="${p.id}" data-from-detail="1" class="px-gutter-lg py-2.5 rounded border border-brand-navy text-brand-navy font-label text-label-lg hover:bg-brand-navy hover:text-light-on-primary">Ajouter au panier</button>
+            <button type="button" data-buy-now="${p.id}" class="px-gutter-lg py-2.5 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-label-lg hover:brightness-95">Commander</button>
+          </div>
+        </div>
+      </article>
+    `);
+  }
+
+  function viewPanier() {
+    const rows = state.cart.map(item => {
+      const p = state.products.find(x => x.id === item.productId);
+      return { ...item, p, sub: p ? p.prix * item.qty : 0 };
+    }).filter(r => r.p);
+    const total = rows.reduce((s, r) => s + r.sub, 0);
+    return publicShell(`
+      <div class="flex flex-col gap-1">
+        <button type="button" data-nav="catalogue" class="self-start font-label text-label-md text-brand-navy hover:underline">← Catalogue</button>
+        <h1 class="font-headline text-headline-lg text-brand-navy">Mon panier</h1>
+      </div>
+      ${rows.length === 0 ? `
+        <section class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-xl text-center flex flex-col items-center gap-gutter-md">
+          <span class="material-symbols-outlined text-[48px] text-brand-navy">shopping_cart</span>
+          <h2 class="font-headline text-title-lg text-brand-navy">Votre panier est vide</h2>
+          <button type="button" data-nav="catalogue" class="px-gutter-lg py-2.5 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-label-lg">Parcourir le catalogue</button>
+        </section>
+      ` : `
+        <section class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant overflow-hidden">
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+              <tr>
+                <th class="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant">Produit</th>
+                <th class="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant text-right">Prix</th>
+                <th class="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant">Quantité</th>
+                <th class="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant text-right">Sous-total</th>
+                <th class="px-gutter-md py-3"></th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-light-outline-variant">
+              ${rows.map(r => `
+                <tr>
+                  <td class="px-gutter-md py-4 font-headline text-title-md text-brand-navy">${r.p.nom}</td>
+                  <td class="px-gutter-md py-4 font-mono text-mono-md text-right tabular-nums">${fmtDA(r.p.prix)}</td>
+                  <td class="px-gutter-md py-4">
+                    <div class="flex items-center gap-2">
+                      <button type="button" data-cart-dec="${r.p.id}" class="w-8 h-8 rounded border border-light-outline-variant font-label">-</button>
+                      <span class="font-mono text-mono-md px-2">${r.qty}</span>
+                      <button type="button" data-cart-inc="${r.p.id}" class="w-8 h-8 rounded border border-light-outline-variant font-label">+</button>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-4 font-mono text-mono-md font-semibold text-right tabular-nums">${fmtDA(r.sub)}</td>
+                  <td class="px-gutter-md py-4 text-right">
+                    <button type="button" data-cart-del="${r.p.id}" class="px-3 py-1 rounded border border-light-error text-light-error font-label text-label-sm">Retirer</button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+            <tfoot class="bg-light-surface-container-low border-t border-light-outline-variant">
+              <tr>
+                <th colspan="3" class="px-gutter-md py-3 text-right font-label text-label-lg">Total estimé</th>
+                <th colspan="2" class="px-gutter-md py-3 font-mono text-title-lg font-bold text-brand-navy tabular-nums">${fmtDA(total)}</th>
+              </tr>
+            </tfoot>
+          </table>
+        </section>
+
+        <form id="order-submit-form" class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-xl flex flex-col gap-gutter-md">
+          <h2 class="font-headline text-title-lg text-brand-navy">Informations de réception</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+            <div class="flex flex-col gap-1">
+              <label class="font-label text-label-md text-light-on-surface-variant">Client / Raison sociale</label>
+              <input id="order-client" type="text" value="Station El-Hachem" required class="w-full rounded bg-light-surface-container-low border border-light-outline-variant text-body-md">
+            </div>
+            <div class="flex flex-col gap-1">
+              <label class="font-label text-label-md text-light-on-surface-variant">Mode de réception</label>
+              <select id="order-mode" class="w-full rounded bg-light-surface-container-low border border-light-outline-variant text-body-md">
+                <option value="Livraison à domicile">Livraison à domicile</option>
+                <option value="Retrait à l’annexe">Retrait à l’annexe</option>
+              </select>
+            </div>
+            <div class="md:col-span-2 flex flex-col gap-1">
+              <label class="font-label text-label-md text-light-on-surface-variant">Adresse de livraison</label>
+              <input id="order-addr" type="text" value="Route de Mazagran, Mostaganem" required class="w-full rounded bg-light-surface-container-low border border-light-outline-variant text-body-md">
+            </div>
+          </div>
+          <div class="pt-gutter-md border-t border-light-outline-variant flex items-center justify-between">
+            <span class="font-headline text-title-lg text-brand-navy tabular-nums">Total : ${fmtDA(total)}</span>
+            <button type="submit" class="px-gutter-xl py-3 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-label-lg hover:brightness-95">Confirmer ma commande</button>
+          </div>
+        </form>
+      `}
+    `);
+  }
+
+  function viewConnexion() {
+    return publicShell(`
+      <div class="flex justify-center py-gutter-lg">
+        <section class="w-full max-w-md rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-xl flex flex-col gap-gutter-lg">
+          <div class="flex flex-col items-center text-center gap-gutter-sm">
+            <img src="${LOGO}" alt="NAFTAL SERVICE" class="w-20 h-20 rounded-full object-cover border border-light-outline-variant p-1">
+            <h1 class="font-headline text-headline-md text-brand-navy">Connexion</h1>
+            <p class="font-body text-body-md text-light-on-surface-variant">Accédez à votre espace NAFTAL SERVICE.</p>
+          </div>
+          <form id="login-form" class="flex flex-col gap-gutter-md">
+            <div class="flex flex-col gap-1">
+              <label class="font-label text-label-md">Adresse e-mail</label>
+              <input type="email" value="k.benali@naftal-service.dz" required class="w-full rounded bg-light-surface-container-low border border-light-outline-variant text-body-md">
+            </div>
+            <div class="flex flex-col gap-1">
+              <label class="font-label text-label-md">Mot de passe</label>
+              <input type="password" value="password123" required class="w-full rounded bg-light-surface-container-low border border-light-outline-variant text-body-md">
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-label-lg hover:brightness-95">Se connecter</button>
+          </form>
+          <p class="text-center font-body text-body-md text-light-on-surface-variant">Nouveau client ? <button type="button" data-nav="inscription" class="font-semibold text-brand-navy hover:underline">Créer un compte</button></p>
+        </section>
+      </div>
+    `);
+  }
+
+  function viewInscription() {
+    return publicShell(`
+      <div class="flex justify-center">
+        <section class="w-full max-w-2xl rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-xl flex flex-col gap-gutter-lg">
+          <div class="flex items-center gap-gutter-md">
+            <img src="${LOGO}" alt="NAFTAL SERVICE" class="w-14 h-14 rounded-full object-cover border border-light-outline-variant p-0.5">
+            <div>
+              <h1 class="font-headline text-headline-md text-brand-navy">Créer un compte client</h1>
+              <p class="font-body text-body-md text-light-on-surface-variant">Inscription au portail commercial Mostaganem.</p>
+            </div>
+          </div>
+          <form id="register-form" class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+            <input type="text" placeholder="Nom complet *" required class="rounded bg-light-surface-container-low border border-light-outline-variant text-body-md">
+            <input type="email" placeholder="E-mail *" required class="rounded bg-light-surface-container-low border border-light-outline-variant text-body-md">
+            <input type="tel" placeholder="Téléphone *" required class="rounded bg-light-surface-container-low border border-light-outline-variant text-body-md">
+            <select class="rounded bg-light-surface-container-low border border-light-outline-variant text-body-md"><option>Entreprise</option><option>Particulier</option></select>
+            <input type="text" placeholder="Adresse de livraison *" required class="md:col-span-2 rounded bg-light-surface-container-low border border-light-outline-variant text-body-md">
+            <button type="submit" class="md:col-span-2 py-2.5 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-label-lg">Créer mon compte</button>
+          </form>
+        </section>
+      </div>
+    `);
+  }
+
+  function viewDashboard() {
+    const pending = state.orders.filter(o => o.statut === 'en_attente').length;
+    const lowStock = state.products.filter(p => p.stock < 20).length;
+    const totalSales = state.orders.reduce((s, o) => s + o.total, 0);
+    return appShell(`
+      <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+        <div>
+          <h1 class="font-headline text-headline-lg text-brand-navy">Bonjour ${state.user.name}</h1>
+          <p class="font-body text-body-md text-light-on-surface-variant">Votre espace ${state.user.role} · Mardi 08 décembre 2026</p>
+        </div>
+        <button type="button" data-nav="panier" class="px-gutter-lg py-2.5 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-label-lg hover:brightness-95">+ Nouvelle commande</button>
+      </div>
+
+      <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-md">
+        <article class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg"><div class="font-label text-label-md text-light-on-surface-variant">Commandes à valider</div><div class="font-headline text-headline-lg text-brand-navy mt-2 tabular-nums">${pending}</div></article>
+        <article class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg"><div class="font-label text-label-md text-light-on-surface-variant">Produits actifs</div><div class="font-headline text-headline-lg text-brand-navy mt-2 tabular-nums">${state.products.length}</div></article>
+        <article class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg"><div class="font-label text-label-md text-light-on-surface-variant">Stocks bas</div><div class="font-headline text-headline-lg text-light-error mt-2 tabular-nums">${lowStock}</div></article>
+        <article class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg"><div class="font-label text-label-md text-light-on-surface-variant">Volume commandes</div><div class="font-headline text-headline-md text-brand-navy mt-2 tabular-nums">${fmtDA(totalSales)}</div></article>
+      </section>
+
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-gutter-lg">
+        <section class="xl:col-span-8 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between">
+            <h2 class="font-headline text-title-lg text-brand-navy">Commandes récentes</h2>
+            <button type="button" data-nav="commandes" class="font-label text-label-md text-brand-navy hover:underline">Toutes</button>
+          </div>
+          <div class="overflow-x-auto rounded border border-light-outline-variant">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+                <tr>
+                  <th class="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant">Commande</th>
+                  <th class="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant">Client</th>
+                  <th class="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant text-right">Montant</th>
+                  <th class="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant">Statut</th>
+                  <th class="px-gutter-md py-3"></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-light-outline-variant">
+                ${state.orders.slice(0, 4).map(o => `
+                  <tr class="hover:bg-light-surface-container-low">
+                    <td class="px-gutter-md py-3 font-mono text-mono-md font-semibold text-brand-navy">${o.id}</td>
+                    <td class="px-gutter-md py-3 font-body text-body-md">${o.client}</td>
+                    <td class="px-gutter-md py-3 font-mono text-mono-md text-right tabular-nums">${fmtDA(o.total)}</td>
+                    <td class="px-gutter-md py-3">${statusBadge(o.statut)}</td>
+                    <td class="px-gutter-md py-3 text-right"><button type="button" data-order="${o.id}" class="px-2.5 py-1 rounded border border-light-outline-variant font-label text-label-sm text-brand-navy hover:bg-light-surface-container">Détails</button></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="xl:col-span-4 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md">
+          <div>
+            <h2 class="font-headline text-title-lg text-brand-navy">À suivre</h2>
+            <div class="font-headline text-display-lg text-brand-navy tabular-nums mt-2">${state.claims.filter(c => c.statut === 'en_cours').length}</div>
+            <p class="font-body text-body-md text-light-on-surface-variant">réclamations clients à traiter en priorité.</p>
+          </div>
+          <button type="button" data-nav="reclamations" class="w-full py-2.5 rounded border border-brand-navy text-brand-navy font-label text-label-lg hover:bg-brand-navy hover:text-light-on-primary">Ouvrir le service client</button>
+        </section>
+      </div>
+    `);
+  }
+
+  function viewCommandes() {
+    const list = state.orders.filter(o => !state.orderFilter || o.statut === state.orderFilter);
+    return appShell(`
+      <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+        <div>
+          <h1 class="font-headline text-headline-lg text-brand-navy">Commandes</h1>
+          <p class="font-body text-body-md text-light-on-surface-variant">Suivi et validation des commandes.</p>
+        </div>
+        <button type="button" data-nav="panier" class="px-gutter-lg py-2.5 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-label-lg">+ Nouvelle commande</button>
+      </div>
+      <div class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex items-center gap-gutter-md">
+        <select id="order-filter" class="rounded bg-light-surface-container-low border border-light-outline-variant text-body-md">
+          <option value="" ${state.orderFilter === '' ? 'selected' : ''}>Tous les statuts</option>
+          <option value="en_attente" ${state.orderFilter === 'en_attente' ? 'selected' : ''}>En attente</option>
+          <option value="acceptee" ${state.orderFilter === 'acceptee' ? 'selected' : ''}>Confirmée</option>
+          <option value="en_livraison" ${state.orderFilter === 'en_livraison' ? 'selected' : ''}>En cours de livraison</option>
+          <option value="livree" ${state.orderFilter === 'livree' ? 'selected' : ''}>Livrée</option>
+        </select>
+      </div>
+      <section class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant overflow-hidden">
+        <table class="w-full text-left border-collapse">
+          <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+            <tr>
+              <th class="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant">Commande</th>
+              <th class="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant">Date</th>
+              <th class="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant">Client</th>
+              <th class="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant text-right">Montant</th>
+              <th class="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant">Statut</th>
+              <th class="px-gutter-md py-3"></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-light-outline-variant">
+            ${list.map(o => `
+              <tr class="hover:bg-light-surface-container-low">
+                <td class="px-gutter-md py-3 font-mono text-mono-md font-semibold text-brand-navy">${o.id}</td>
+                <td class="px-gutter-md py-3 font-body text-body-md">${o.date}</td>
+                <td class="px-gutter-md py-3 font-body text-body-md">${o.client}</td>
+                <td class="px-gutter-md py-3 font-mono text-mono-md text-right tabular-nums">${fmtDA(o.total)}</td>
+                <td class="px-gutter-md py-3">${statusBadge(o.statut)}</td>
+                <td class="px-gutter-md py-3 text-right"><button type="button" data-order="${o.id}" class="px-2.5 py-1 rounded border border-light-outline-variant font-label text-label-sm text-brand-navy hover:bg-light-surface-container">Détails</button></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </section>
+    `);
+  }
+
+  function viewOrderDetail() {
+    const o = state.orders.find(x => x.id === state.selectedOrderId) || state.orders[0];
+    return appShell(`
+      <div class="flex flex-wrap items-end justify-between gap-gutter-md">
+        <div>
+          <button type="button" data-nav="commandes" class="font-label text-label-md text-brand-navy hover:underline">← Commandes</button>
+          <div class="flex items-center gap-gutter-sm mt-1">
+            <h1 class="font-headline text-headline-lg text-brand-navy">${o.id}</h1>
+            ${statusBadge(o.statut)}
+          </div>
+        </div>
+        <div class="text-right">
+          <div class="font-label text-label-md text-light-on-surface-variant">Montant total</div>
+          <div class="font-mono text-headline-md font-bold text-brand-navy tabular-nums">${fmtDA(o.total)}</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-gutter-lg items-start">
+        <div class="xl:col-span-8 flex flex-col gap-gutter-lg">
+          <section class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between">
+              <h2 class="font-headline text-title-lg text-brand-navy">Articles</h2>
+              <button type="button" data-nav="facture" class="px-gutter-md py-1.5 rounded border border-brand-navy text-brand-navy font-label text-label-md hover:bg-brand-navy hover:text-light-on-primary">Voir la facture PDF</button>
+            </div>
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+                <tr><th class="px-gutter-md py-2.5 font-label text-label-md">Produit</th><th class="px-gutter-md py-2.5 font-label text-label-md text-right">Qté</th><th class="px-gutter-md py-2.5 font-label text-label-md text-right">Total</th></tr>
+              </thead>
+              <tbody class="divide-y divide-light-outline-variant">
+                ${o.items.map(it => `<tr><td class="px-gutter-md py-3">${it.nom}</td><td class="px-gutter-md py-3 font-mono text-right">${it.qty}</td><td class="px-gutter-md py-3 font-mono font-semibold text-right">${fmtDA(it.qty * it.pu)}</td></tr>`).join('')}
+              </tbody>
+            </table>
+          </section>
+        </div>
+
+        <div class="xl:col-span-4 flex flex-col gap-gutter-lg">
+          <section class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-2">
+            <h2 class="font-headline text-title-lg text-brand-navy">Informations</h2>
+            <div><strong>Client :</strong> ${o.client}</div>
+            <div><strong>Mode :</strong> ${o.mode}</div>
+            <div><strong>Adresse :</strong> ${o.adresse}</div>
+            <div><strong>Date :</strong> ${o.date}</div>
+          </section>
+          <section class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-sm">
+            <h2 class="font-headline text-title-lg text-brand-navy">Traitement</h2>
+            <select id="update-order-status" class="rounded bg-light-surface-container-low border border-light-outline-variant text-body-md">
+              <option value="acceptee" ${o.statut === 'acceptee' ? 'selected' : ''}>Confirmée</option>
+              <option value="en_preparation" ${o.statut === 'en_preparation' ? 'selected' : ''}>En préparation</option>
+              <option value="en_livraison" ${o.statut === 'en_livraison' ? 'selected' : ''}>En cours de livraison</option>
+              <option value="livree" ${o.statut === 'livree' ? 'selected' : ''}>Livrée</option>
+            </select>
+            <button type="button" id="save-order-status" class="py-2 rounded bg-brand-navy text-light-on-primary font-label text-label-md hover:bg-light-primary">Mettre à jour</button>
+          </section>
+        </div>
+      </div>
+    `);
+  }
+
+  function viewFacture() {
+    const o = state.orders.find(x => x.id === state.selectedOrderId) || state.orders[0];
+    return appShell(`
+      <div><button type="button" data-nav="commande-detail" class="font-label text-label-md text-brand-navy hover:underline">← Retour à la commande ${o.id}</button></div>
+      <section class="max-w-4xl w-full mx-auto rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-xl flex flex-col gap-gutter-xl">
+        <header class="pb-gutter-lg border-b-4 border-brand-gold flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-md">
+            <img src="${LOGO}" alt="NAFTAL SERVICE" class="w-16 h-16 rounded-full object-cover border border-light-outline-variant p-0.5">
+            <div><h1 class="font-headline text-headline-md text-brand-navy">NAFTAL SERVICE</h1><p class="font-body text-body-sm text-light-on-surface-variant">Annexe commerciale Mostaganem</p></div>
+          </div>
+          <div class="text-right"><div class="font-mono text-title-lg font-bold text-brand-navy">Facture FAC-${o.id}</div><div class="font-body text-body-sm text-light-on-surface-variant">Émise le ${o.date}</div></div>
+        </header>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+          <div><div class="font-label text-label-md text-light-on-surface-variant uppercase">Facturé à</div><div class="font-headline text-title-md text-brand-navy">${o.client}</div><div class="font-body text-body-sm">${o.adresse}</div></div>
+          <div class="sm:text-right"><div class="font-label text-label-md text-light-on-surface-variant uppercase">Commande</div><div class="font-mono font-semibold text-brand-navy">${o.id}</div></div>
+        </div>
+        <table class="w-full text-left border-collapse border border-light-outline-variant">
+          <thead class="bg-light-surface-container-low border-b border-light-outline-variant"><tr><th class="px-gutter-md py-3 font-label text-label-md">Produit</th><th class="px-gutter-md py-3 font-label text-label-md text-right">Qté</th><th class="px-gutter-md py-3 font-label text-label-md text-right">Total</th></tr></thead>
+          <tbody class="divide-y divide-light-outline-variant">${o.items.map(it => `<tr><td class="px-gutter-md py-3">${it.nom}</td><td class="px-gutter-md py-3 font-mono text-right">${it.qty}</td><td class="px-gutter-md py-3 font-mono font-semibold text-right">${fmtDA(it.qty * it.pu)}</td></tr>`).join('')}</tbody>
+        </table>
+        <div class="text-right font-headline text-title-lg text-brand-navy">Total à payer : <span class="font-mono">${fmtDA(o.total)}</span></div>
+      </section>
+    `);
+  }
+
+  function viewLivraisons() {
+    return appShell(`
+      <div><h1 class="font-headline text-headline-lg text-brand-navy">Livraisons</h1><p class="font-body text-body-md text-light-on-surface-variant">Affectation des livreurs et suivi des tournées.</p></div>
+      <section class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant overflow-hidden">
+        <table class="w-full text-left border-collapse">
+          <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+            <tr><th class="px-gutter-md py-3 font-label text-label-md">Commande &amp; client</th><th class="px-gutter-md py-3 font-label text-label-md">Adresse</th><th class="px-gutter-md py-3 font-label text-label-md">Livreur</th><th class="px-gutter-md py-3 font-label text-label-md">État</th><th class="px-gutter-md py-3 font-label text-label-md">Action</th></tr>
+          </thead>
+          <tbody class="divide-y divide-light-outline-variant">
+            ${state.deliveries.map(d => `
+              <tr>
+                <td class="px-gutter-md py-3"><div class="font-mono font-semibold text-brand-navy">${d.cmd}</div><div class="text-body-sm">${d.client}</div></td>
+                <td class="px-gutter-md py-3 text-body-sm">${d.adresse}</td>
+                <td class="px-gutter-md py-3 text-body-md">${d.livreur || 'À affecter'}</td>
+                <td class="px-gutter-md py-3">${statusBadge(d.statut)}</td>
+                <td class="px-gutter-md py-3">
+                  ${d.statut === 'a_affecter' ? `<button type="button" data-assign-driver="${d.id}" class="px-3 py-1.5 rounded border border-brand-navy text-brand-navy font-label text-label-sm hover:bg-brand-navy hover:text-light-on-primary">Affecter Yacine B.</button>` : `<span class="text-body-sm text-light-on-surface-variant">Suivi actif</span>`}
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </section>
+    `);
+  }
+
+  function viewStocks() {
+    return appShell(`
+      <div><h1 class="font-headline text-headline-lg text-brand-navy">Gestion des stocks</h1><p class="font-body text-body-md text-light-on-surface-variant">Enregistrez les entrées et sorties de stock.</p></div>
+      <form id="stock-move-form" class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg grid grid-cols-1 md:grid-cols-12 gap-gutter-md items-end">
+        <div class="md:col-span-4"><label class="font-label text-label-md">Produit</label><select id="sm-prod" class="w-full rounded bg-light-surface-container-low border border-light-outline-variant text-body-md">${state.products.map(p => `<option value="${p.id}">${p.nom}</option>`).join('')}</select></div>
+        <div class="md:col-span-2"><label class="font-label text-label-md">Mouvement</label><select id="sm-type" class="w-full rounded bg-light-surface-container-low border border-light-outline-variant text-body-md"><option value="entree">Entrée</option><option value="sortie">Sortie</option></select></div>
+        <div class="md:col-span-2"><label class="font-label text-label-md">Quantité</label><input id="sm-qty" type="number" min="1" value="25" class="w-full rounded bg-light-surface-container-low border border-light-outline-variant text-body-md"></div>
+        <div class="md:col-span-2"><label class="font-label text-label-md">Motif</label><input id="sm-motif" type="text" value="Réapprovisionnement" class="w-full rounded bg-light-surface-container-low border border-light-outline-variant text-body-md"></div>
+        <div class="md:col-span-2"><button type="submit" class="w-full py-2 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-label-md">Enregistrer</button></div>
+      </form>
+      <section class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg">
+        <h2 class="font-headline text-title-lg text-brand-navy mb-3">Stock actuel</h2>
+        <table class="w-full text-left border-collapse">
+          <thead class="bg-light-surface-container-low border-b border-light-outline-variant"><tr><th class="px-gutter-md py-2.5 font-label text-label-md">Produit</th><th class="px-gutter-md py-2.5 font-label text-label-md text-right">Disponible</th></tr></thead>
+          <tbody class="divide-y divide-light-outline-variant">${state.products.map(p => `<tr><td class="px-gutter-md py-3">${p.nom}</td><td class="px-gutter-md py-3 font-mono font-bold text-right ${p.stock < 20 ? 'text-light-error' : 'text-brand-navy'}">${p.stock}</td></tr>`).join('')}</tbody>
+        </table>
+      </section>
+    `);
+  }
+
+  function viewReclamations() {
+    return appShell(`
+      <div><h1 class="font-headline text-headline-lg text-brand-navy">Réclamations</h1></div>
+      <div class="flex flex-col gap-gutter-md">
+        ${state.claims.map(c => `
+          <article class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-sm">
+            <div class="flex items-start justify-between"><div><h2 class="font-headline text-title-lg text-brand-navy">${c.sujet}</h2><div class="text-body-sm text-light-on-surface-variant">${c.client} · ${c.date} · ${c.cmd}</div></div>${statusBadge(c.statut)}</div>
+            <p class="font-body text-body-md">${c.desc}</p>
+            ${c.reponse ? `<div class="p-3 rounded bg-light-surface-container-low border border-light-outline-variant text-body-md"><strong>Réponse :</strong> ${c.reponse}</div>` : `
+              <div class="flex gap-2 pt-2 border-t border-light-outline-variant">
+                <input id="claim-reply-${c.id}" type="text" placeholder="Saisir la réponse..." class="flex-1 rounded bg-light-surface-container-low border border-light-outline-variant text-body-md">
+                <button type="button" data-reply-claim="${c.id}" class="px-gutter-md py-2 rounded bg-brand-navy text-light-on-primary font-label text-label-md">Répondre</button>
+              </div>
+            `}
+          </article>
+        `).join('')}
+      </div>
+    `);
+  }
+
+  function viewNotifications() {
+    return appShell(`
+      <div><h1 class="font-headline text-headline-lg text-brand-navy">Notifications</h1></div>
+      <div class="flex flex-col gap-gutter-sm">
+        ${state.notifications.map(n => `
+          <article class="rounded-lg bg-light-surface-container-lowest border ${n.lu ? 'border-light-outline-variant' : 'border-brand-gold'} p-gutter-lg flex items-center justify-between gap-gutter-md">
+            <div><h2 class="font-headline text-title-md text-brand-navy">${n.titre}</h2><p class="text-body-md">${n.msg}</p><span class="text-body-sm text-light-on-surface-variant">${n.date}</span></div>
+            ${n.lu ? `<span class="px-2.5 py-1 rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-sm">Lue</span>` : `<button type="button" data-read-notif="${n.id}" class="px-3 py-1.5 rounded border border-brand-navy text-brand-navy font-label text-label-sm">Marquer comme lue</button>`}
+          </article>
+        `).join('')}
+      </div>
+    `);
+  }
+
+  function viewSimpleAdmin(title, subtitle, bodyHtml) {
+    return appShell(`
+      <div><h1 class="font-headline text-headline-lg text-brand-navy">${title}</h1><p class="text-body-md text-light-on-surface-variant">${subtitle}</p></div>
+      ${bodyHtml}
+    `);
+  }
+
+  function render() {
+    const app = document.getElementById('app');
+    const r = state.route;
+    if (r === 'accueil') app.innerHTML = viewAccueil();
+    else if (r === 'catalogue') app.innerHTML = viewCatalogue();
+    else if (r === 'produit-detail') app.innerHTML = viewProduitDetail();
+    else if (r === 'panier') app.innerHTML = viewPanier();
+    else if (r === 'connexion') app.innerHTML = viewConnexion();
+    else if (r === 'inscription') app.innerHTML = viewInscription();
+    else if (r === 'dashboard') app.innerHTML = viewDashboard();
+    else if (r === 'commandes') app.innerHTML = viewCommandes();
+    else if (r === 'commande-detail') app.innerHTML = viewOrderDetail();
+    else if (r === 'facture') app.innerHTML = viewFacture();
+    else if (r === 'livraisons') app.innerHTML = viewLivraisons();
+    else if (r === 'stocks') app.innerHTML = viewStocks();
+    else if (r === 'reclamations') app.innerHTML = viewReclamations();
+    else if (r === 'notifications') app.innerHTML = viewNotifications();
+    else if (r === 'rapports') app.innerHTML = viewSimpleAdmin('Statistiques et rapports', 'Indicateurs calculés en temps réel.', `<div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg"><article class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg"><div class="text-label-md text-light-on-surface-variant">Commandes</div><div class="font-headline text-display-lg text-brand-navy">${state.orders.length}</div></article><article class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg"><div class="text-label-md text-light-on-surface-variant">Chiffre d'affaires</div><div class="font-headline text-headline-md text-success">${fmtDA(state.orders.reduce((s, o) => s + o.total, 0))}</div></article><article class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg"><div class="text-label-md text-light-on-surface-variant">Valeur stock</div><div class="font-headline text-headline-md text-brand-navy">${fmtDA(state.products.reduce((s, p) => s + p.stock * p.prix, 0))}</div></article></div>`);
+    else if (r === 'categories') app.innerHTML = viewSimpleAdmin('Catégories de produits', 'Familles et sous-catégories du catalogue.', `<div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">${state.categories.map(c => `<article class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg"><div class="flex justify-between"><strong class="font-headline text-title-md text-brand-navy">${c.nom}</strong><span class="font-mono text-mono-md">${c.count} produits</span></div><p class="text-body-sm text-light-on-surface-variant mt-1">${c.subs}</p></article>`).join('')}</div>`);
+    else if (r === 'utilisateurs') app.innerHTML = viewSimpleAdmin('Utilisateurs et équipes', 'Comptes actifs de l’annexe.', `<div class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant overflow-hidden"><table class="w-full text-left border-collapse"><thead class="bg-light-surface-container-low border-b border-light-outline-variant"><tr><th class="px-gutter-md py-3">Nom</th><th class="px-gutter-md py-3">E-mail</th><th class="px-gutter-md py-3">Rôle</th></tr></thead><tbody class="divide-y divide-light-outline-variant">${state.users.map(u => `<tr><td class="px-gutter-md py-3 font-semibold text-brand-navy">${u.name}</td><td class="px-gutter-md py-3">${u.email}</td><td class="px-gutter-md py-3">${u.role}</td></tr>`).join('')}</tbody></table></div>`);
+    else if (r === 'roles') app.innerHTML = viewSimpleAdmin('Rôles et permissions', 'Matrice des accès par rôle.', `<div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md"><article class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg"><h2 class="font-headline text-title-lg text-brand-navy mb-2">Employé commercial</h2><p class="text-body-md text-light-on-surface-variant">Validation des commandes, paiements, affectation des livreurs.</p></article><article class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg"><h2 class="font-headline text-title-lg text-brand-navy mb-2">Livreur</h2><p class="text-body-md text-light-on-surface-variant">Acceptation des missions et mise à jour du statut de livraison.</p></article></div>`);
+    else if (r === 'annexes') app.innerHTML = viewSimpleAdmin('Annexes et dépôts', 'Structure régionale NAFTAL SERVICE.', `<div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md"><article class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg"><h2 class="font-headline text-title-md text-brand-navy">Annexe commerciale — Mostaganem</h2><p class="text-body-sm text-light-on-surface-variant mt-1">Route de Mazagran · Dépôt Principal &amp; Dépôt Salamandre</p></article><article class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg"><h2 class="font-headline text-title-md text-brand-navy">Annexe Oran Est</h2><p class="text-body-sm text-light-on-surface-variant mt-1">Zone Industrielle Es-Sénia · 1 dépôt</p></article></div>`);
+    else if (r === 'profil') app.innerHTML = viewSimpleAdmin('Mon profil', 'Coordonnées du compte actif.', `<div class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg max-w-xl flex flex-col gap-2"><div><strong>Nom :</strong> ${state.user.name}</div><div><strong>E-mail :</strong> ${state.user.email}</div><div><strong>Téléphone :</strong> ${state.user.telephone}</div><div><strong>Annexe :</strong> ${state.user.annexe}</div></div>`);
+    else if (r === 'produit-form') app.innerHTML = appShell(`<div class="max-w-2xl"><button type="button" data-nav="catalogue" class="font-label text-label-md text-brand-navy hover:underline">← Catalogue</button><h1 class="font-headline text-headline-lg text-brand-navy mt-2">Ajouter un produit</h1><form id="add-product-form" class="mt-4 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md"><input id="np-nom" type="text" placeholder="Nom du produit *" required class="rounded bg-light-surface-container-low border border-light-outline-variant"><input id="np-ref" type="text" placeholder="Référence *" required class="rounded bg-light-surface-container-low border border-light-outline-variant"><input id="np-prix" type="number" placeholder="Prix (DA) *" required class="rounded bg-light-surface-container-low border border-light-outline-variant"><button type="submit" class="py-2.5 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-label-lg">Enregistrer dans le catalogue</button></form></div>`);
+    bindEvents();
+  }
+
+  function bindEvents() {
+    document.querySelectorAll('[data-nav]').forEach(el => el.addEventListener('click', () => go(el.dataset.nav)));
+    document.querySelectorAll('[data-product]').forEach(el => el.addEventListener('click', () => go('produit-detail', { selectedProductId: Number(el.dataset.product) })));
+    document.querySelectorAll('[data-order]').forEach(el => el.addEventListener('click', () => go('commande-detail', { selectedOrderId: el.dataset.order })));
+    document.querySelectorAll('[data-cat]').forEach(el => el.addEventListener('click', () => go('catalogue', { catalogCategory: el.dataset.cat })));
+    const search = document.getElementById('cat-search');
+    if (search) search.addEventListener('input', e => { state.catalogQuery = e.target.value; render(); });
+
+    document.querySelectorAll('[data-add-cart]').forEach(el => el.addEventListener('click', () => {
+      const id = Number(el.dataset.addCart);
+      const qtyInput = el.dataset.fromDetail ? document.getElementById('detail-qty') : null;
+      const qty = qtyInput ? Math.max(1, Number(qtyInput.value)) : 1;
+      const existing = state.cart.find(c => c.productId === id);
+      if (existing) existing.qty += qty;
+      else state.cart.push({ productId: id, qty });
+      showToast('Produit ajouté au panier.');
+      render();
+    }));
+
+    document.querySelectorAll('[data-buy-now]').forEach(el => el.addEventListener('click', () => {
+      const id = Number(el.dataset.buyNow);
+      const qty = Math.max(1, Number(document.getElementById('detail-qty')?.value || 1));
+      const existing = state.cart.find(c => c.productId === id);
+      if (existing) existing.qty += qty;
+      else state.cart.push({ productId: id, qty });
+      go('panier');
+    }));
+
+    document.querySelectorAll('[data-cart-inc]').forEach(el => el.addEventListener('click', () => {
+      const item = state.cart.find(c => c.productId === Number(el.dataset.cartInc));
+      if (item) { item.qty += 1; render(); }
+    }));
+    document.querySelectorAll('[data-cart-dec]').forEach(el => el.addEventListener('click', () => {
+      const item = state.cart.find(c => c.productId === Number(el.dataset.cartDec));
+      if (item && item.qty > 1) { item.qty -= 1; render(); }
+    }));
+    document.querySelectorAll('[data-cart-del]').forEach(el => el.addEventListener('click', () => {
+      state.cart = state.cart.filter(c => c.productId !== Number(el.dataset.cartDel));
+      render();
+    }));
+
+    const orderForm = document.getElementById('order-submit-form');
+    if (orderForm) orderForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const items = state.cart.map(c => {
+        const p = state.products.find(x => x.id === c.productId);
+        return { nom: p.nom, depot: 'Dépôt Principal', qty: c.qty, pu: p.prix };
+      });
+      const total = items.reduce((s, i) => s + i.qty * i.pu, 0);
+      const id = 'CMD-2026-0' + (413 + state.orders.length);
+      state.orders.unshift({
+        id,
+        date: '08/12/2026',
+        client: document.getElementById('order-client').value,
+        total,
+        statut: 'en_attente',
+        annexe: 'Annexe Mostaganem',
+        mode: document.getElementById('order-mode').value,
+        adresse: document.getElementById('order-addr').value,
+        items
+      });
+      state.cart = [];
+      showToast(`Commande ${id} enregistrée.`);
+      go('commande-detail', { selectedOrderId: id });
+    });
+
+    const loginForm = document.getElementById('login-form');
+    if (loginForm) loginForm.addEventListener('submit', e => { e.preventDefault(); showToast('Connexion réussie.'); go('dashboard'); });
+    const regForm = document.getElementById('register-form');
+    if (regForm) regForm.addEventListener('submit', e => { e.preventDefault(); showToast('Compte créé.'); go('catalogue'); });
+
+    const orderFilter = document.getElementById('order-filter');
+    if (orderFilter) orderFilter.addEventListener('change', e => { state.orderFilter = e.target.value; render(); });
+
+    const saveOrderStatus = document.getElementById('save-order-status');
+    if (saveOrderStatus) saveOrderStatus.addEventListener('click', () => {
+      const o = state.orders.find(x => x.id === state.selectedOrderId);
+      if (o) { o.statut = document.getElementById('update-order-status').value; showToast('Statut mis à jour.'); render(); }
+    });
+
+    document.querySelectorAll('[data-assign-driver]').forEach(el => el.addEventListener('click', () => {
+      const d = state.deliveries.find(x => x.id === Number(el.dataset.assignDriver));
+      if (d) { d.livreur = 'Yacine Boudjemaa'; d.statut = 'en_cours'; showToast('Livreur affecté.'); render(); }
+    }));
+
+    const stockForm = document.getElementById('stock-move-form');
+    if (stockForm) stockForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const pid = Number(document.getElementById('sm-prod').value);
+      const type = document.getElementById('sm-type').value;
+      const qty = Math.max(1, Number(document.getElementById('sm-qty').value));
+      const p = state.products.find(x => x.id === pid);
+      if (p) {
+        p.stock = type === 'entree' ? p.stock + qty : Math.max(0, p.stock - qty);
+        showToast(`Mouvement enregistré (${p.nom}).`);
+        render();
+      }
+    });
+
+    document.querySelectorAll('[data-reply-claim]').forEach(el => el.addEventListener('click', () => {
+      const id = Number(el.dataset.replyClaim);
+      const val = document.getElementById(`claim-reply-${id}`)?.value;
+      const c = state.claims.find(x => x.id === id);
+      if (c && val) { c.reponse = val; c.statut = 'traitee'; showToast('Réponse enregistrée.'); render(); }
+    }));
+
+    document.querySelectorAll('[data-read-notif]').forEach(el => el.addEventListener('click', () => {
+      const n = state.notifications.find(x => x.id === Number(el.dataset.readNotif));
+      if (n) { n.lu = true; render(); }
+    }));
+
+    const addProdForm = document.getElementById('add-product-form');
+    if (addProdForm) addProdForm.addEventListener('submit', e => {
+      e.preventDefault();
+      state.products.unshift({
+        id: Date.now(),
+        nom: document.getElementById('np-nom').value,
+        ref: document.getElementById('np-ref').value,
+        cat: 'Lubrifiants',
+        sub: 'Nouveau',
+        prix: Number(document.getElementById('np-prix').value),
+        unite: 'Unité',
+        stock: 50,
+        icon: 'oil_barrel',
+        desc: 'Produit ajouté via le prototype.'
+      });
+      showToast('Produit ajouté au catalogue.');
+      go('catalogue');
+    });
+  }
+
+  render();
+})();
+</script>
+
+
+</body></html>

@@ -1,0 +1,6 @@
+{
+  "name": "NAFTAL SERVICE — Portail Commercial & Gestion",
+  "description": "Portail commercial et espace de gestion de l'annexe NAFTAL SERVICE Mostaganem : catalogue produits, commandes, livraisons, stocks, facturation et réclamations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

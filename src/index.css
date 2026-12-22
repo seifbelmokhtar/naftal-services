@@ -1,0 +1,122 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-navy: #0A2458;
+  --color-brand-gold: #F5A800;
+  --color-success: #15803D;
+  --color-warning: #D97706;
+
+  --color-light-primary: #001035;
+  --color-light-on-primary: #FFFFFF;
+  --color-light-primary-container: #0A2458;
+  --color-light-on-primary-container: #788DC7;
+
+  --color-light-secondary: #805600;
+  --color-light-on-secondary: #FFFFFF;
+  --color-light-secondary-container: #FDAF11;
+  --color-light-on-secondary-container: #694600;
+
+  --color-light-tertiary: #270900;
+  --color-light-on-tertiary: #FFFFFF;
+  --color-light-tertiary-container: #481800;
+  --color-light-on-tertiary-container: #C67C59;
+
+  --color-light-error: #BA1A1A;
+  --color-light-on-error: #FFFFFF;
+  --color-light-error-container: #FFDAD6;
+  --color-light-on-error-container: #93000A;
+
+  --color-light-background: #FAF8FE;
+  --color-light-on-background: #1B1B1F;
+  --color-light-surface: #FAF8FE;
+  --color-light-surface-dim: #DBD9DE;
+  --color-light-surface-bright: #FAF8FE;
+  --color-light-surface-container-lowest: #FFFFFF;
+  --color-light-surface-container-low: #F5F3F8;
+  --color-light-surface-container: #EFEDF2;
+  --color-light-surface-container-high: #E9E7ED;
+  --color-light-surface-container-highest: #E3E2E7;
+  --color-light-on-surface: #1B1B1F;
+  --color-light-surface-variant: #E1E2ED;
+  --color-light-on-surface-variant: #44464F;
+  --color-light-outline: #757780;
+  --color-light-outline-variant: #C5C6D1;
+  --color-light-inverse-surface: #303034;
+  --color-light-inverse-on-surface: #F2F0F5;
+  --color-light-inverse-primary: #B2C5FF;
+
+  --font-display: "Red Hat Text", sans-serif;
+  --font-headline: "Red Hat Text", sans-serif;
+  --font-title: "Red Hat Text", sans-serif;
+  --font-body: "Radio Canada Big", sans-serif;
+  --font-label: "Radio Canada Big", sans-serif;
+  --font-mono: "Fira Code", monospace;
+}
+
+[dir="rtl"] {
+  --font-display: "Cairo", "Red Hat Text", sans-serif;
+  --font-headline: "Cairo", "Red Hat Text", sans-serif;
+  --font-title: "Cairo", "Red Hat Text", sans-serif;
+  --font-body: "Cairo", "Radio Canada Big", sans-serif;
+  --font-label: "Cairo", "Radio Canada Big", sans-serif;
+}
+
+[dir="rtl"] .rtl-flip {
+  transform: scaleX(-1);
+}
+
+html,
+body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid #002855;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.overflow-x-auto {
+  -webkit-overflow-scrolling: touch;
+}
+
+.material-symbols-outlined {
+  font-family: "Material Symbols Outlined";
+  font-weight: normal;
+  font-style: normal;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1em;
+  height: 1em;
+  line-height: 1;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #FFFFFF !important;
+  }
+}

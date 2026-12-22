@@ -50,11 +50,9 @@ Les mots de passe ne sont plus stockés en clair dans le code client ni dans la 
 
 | Profil | Rôle technique | Code | Mot de passe initial |
 |---|---|---|---|
-| **Directeur** | `Administrateur` | `ADM-2278` | `Admin@2278` |
-| **Agent Commercial** | `Employé commercial` | `EMP-2278` | `Agent@2278` |
-| **Agent Commercial** | `Employé commercial` | `EMP-2279` | `Agent@2279` |
-| **Livreur** | `Livreur` | `LIV-01` | `Livreur@01` |
-| **Livreur** | `Livreur` | `LIV-02` | `Livreur@02` |
-| **Client PVA / GL / GD / Station S/S GD** | `Client` | `<CODE>` (ex. `N7619`, `C3454`, `R2736`, `R3121`) | `Naftal@<CODE>` (ex. `Naftal@N7619`) |
+| **Directeur** | `Administrateur` | `ADM-2278` | `Naftal@2026` |
+| **Agent Commercial** | `Employé commercial` | `EMP-2278`, `EMP-2279` | `Naftal@2026` |
+| **Livreur** | `Livreur` | `LIV-01`, `LIV-02` | `Naftal@2026` |
+| **Client PVA / GL / GD / Station S/S GD** | `Client` | `<CODE>` (ex. `N7619`, `C3454`, `R2736`, `R3121`) | `Naftal@2026` |
 
-Il est recommandé de changer ces mots de passe depuis l’écran **Mon Profil** ou **Utilisateurs** dès la mise en service.
+Vous pouvez surcharger ce mot de passe initial via la variable d’environnement `NAFTAL_SEED_PASSWORD`, et il est recommandé de le modifier depuis **Mon Profil** ou **Utilisateurs** dès la mise en service.

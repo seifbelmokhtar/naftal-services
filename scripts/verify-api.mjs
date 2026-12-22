@@ -86,13 +86,13 @@ try {
   const tokens = {};
   await check('All 7 canonical roles authenticate from a .vercel.app origin', async () => {
     const creds = [
-      ['ADM-2278', 'Admin@2278', 'Administrateur'],
-      ['EMP-2278', 'Agent@2278', 'Employé commercial'],
-      ['LIV-01', 'Livreur@01', 'Livreur'],
-      ['N7619', 'Naftal@N7619', 'Client'],
-      ['C3454', 'Naftal@C3454', 'Client'],
-      ['R2736', 'Naftal@R2736', 'Client'],
-      ['R3121', 'Naftal@R3121', 'Client'],
+      ['ADM-2278', 'Naftal@2026', 'Administrateur'],
+      ['EMP-2278', 'Naftal@2026', 'Employé commercial'],
+      ['LIV-01', 'Naftal@2026', 'Livreur'],
+      ['N7619', 'Naftal@2026', 'Client'],
+      ['C3454', 'Naftal@2026', 'Client'],
+      ['R2736', 'Naftal@2026', 'Client'],
+      ['R3121', 'Naftal@2026', 'Client'],
     ];
     for (const [identifier, password, expectedRole] of creds) {
       const r = await reqJson('POST', '/api/auth/login', {

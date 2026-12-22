@@ -101,14 +101,8 @@ export function hashOtp(code: string, secretSalt: string): string {
   return crypto.createHash('sha256').update(`${secretSalt}:${code}`).digest('hex');
 }
 
-function getInitialSeedPassword(account: UserAccount): string {
-  if (account.code === 'ADM-2278') return process.env.NAFTAL_SEED_ADMIN_PASS || 'Admin@2278';
-  if (account.code === 'EMP-2278') return process.env.NAFTAL_SEED_EMP1_PASS || 'Agent@2278';
-  if (account.code === 'EMP-2279') return process.env.NAFTAL_SEED_EMP2_PASS || 'Agent@2279';
-  if (account.code === 'LIV-01') return process.env.NAFTAL_SEED_LIV1_PASS || 'Livreur@01';
-  if (account.code === 'LIV-02') return process.env.NAFTAL_SEED_LIV2_PASS || 'Livreur@02';
-  const prefix = process.env.NAFTAL_SEED_CLIENT_PREFIX || 'Naftal@';
-  return `${prefix}${account.code}`;
+function getInitialSeedPassword(_account: UserAccount): string {
+  return process.env.NAFTAL_SEED_PASSWORD || 'Naftal@2026';
 }
 
 export function sanitizeUserPublic(u: ServerUserRecord): UserAccount {

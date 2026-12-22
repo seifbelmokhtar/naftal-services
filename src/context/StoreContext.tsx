@@ -1377,9 +1377,25 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           },
           body: JSON.stringify({ identifier: identifier.trim(), password }),
         });
-        const body = await res.json().catch(() => ({ ok: false }));
+        const contentType = res.headers.get('content-type') || '';
+        const isJson = contentType.includes('application/json');
+        const body = isJson ? await res.json().catch(() => null) : null;
         if (!res.ok || !body?.ok || !body.token || !body.state) {
-          return { ok: false, error: body?.message || translate(lang, 'errWrongPassword') };
+          if (!isJson || !body?.message) {
+            return {
+              ok: false,
+              error:
+                lang === 'ar'
+                  ? `تعذر الاتصال بخادم تسجيل الدخول (HTTP ${res.status}). تحقق من نشر /api/index.js على Vercel.`
+                  : `API d’authentification inaccessible (HTTP ${res.status}). Vérifiez le déploiement de /api/index.js sur Vercel.`,
+            };
+          }
+          const serverMsg = String(body.message);
+          const localizedMsg =
+            lang === 'ar' && serverMsg === 'Identifiant ou mot de passe incorrect.'
+              ? 'المعرّف أو كلمة المرور غير صحيحة.'
+              : serverMsg;
+          return { ok: false, error: localizedMsg };
         }
 
         saveStoredToken(body.token);

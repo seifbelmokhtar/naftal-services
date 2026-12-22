@@ -102,7 +102,7 @@ export function hashOtp(code: string, secretSalt: string): string {
 }
 
 function getInitialSeedPassword(_account: UserAccount): string {
-  return process.env.NAFTAL_SEED_PASSWORD || 'Naftal@2026';
+  return process.env.NAFTAL_SEED_PASSWORD?.trim() || 'Naftal@2026';
 }
 
 export function sanitizeUserPublic(u: ServerUserRecord): UserAccount {

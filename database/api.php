@@ -8,8 +8,9 @@ header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: strict-origin-when-cross-origin');
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
-if (preg_match('/^https?:\/\/(localhost(:[0-9]+)?|127\.0\.0\.1(:[0-9]+)?|[a-zA-Z0-9-]+\.run\.app)$/', $origin)) {
+if (preg_match('/^https?:\/\/(localhost(:[0-9]+)?|127\.0\.0\.1(:[0-9]+)?|[a-zA-Z0-9-]+\.(run|vercel)\.app)$/', $origin)) {
     header('Access-Control-Allow-Origin: ' . $origin);
+    header('Vary: Origin');
 }
 header('Access-Control-Allow-Methods: POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, X-Requested-With, X-Naftal-Admin-Role, X-Naftal-Bridge-Token');
@@ -25,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-if ($origin !== '' && !preg_match('/^https?:\/\/(localhost(:[0-9]+)?|127\.0\.0\.1(:[0-9]+)?|[a-zA-Z0-9-]+\.run\.app)$/', $origin)) {
+if ($origin !== '' && !preg_match('/^https?:\/\/(localhost(:[0-9]+)?|127\.0\.0\.1(:[0-9]+)?|[a-zA-Z0-9-]+\.(run|vercel)\.app)$/', $origin)) {
     http_response_code(403);
     echo json_encode(['ok' => false, 'message' => 'Origine de requête non autorisée.']);
     exit;

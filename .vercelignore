@@ -1,7 +1,9 @@
 .backups/
 .data/
 .aistudio/
-naftal-service-corrected.zip
+docs/
+*.md
+/naftal-service-corrected.zip
 xampp-php82/
 design/
 *.log

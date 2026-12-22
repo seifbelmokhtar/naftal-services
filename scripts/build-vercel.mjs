@@ -2,16 +2,19 @@ import { build } from 'esbuild';
 import fs from 'fs';
 import path from 'path';
 
-const outFile = path.resolve(process.cwd(), 'api', 'index.js');
-fs.mkdirSync(path.dirname(outFile), { recursive: true });
+const root = process.cwd();
+const entryPoint = path.resolve(root, 'scripts', 'vercel-entry.ts');
 
+// 1. Build lightweight api/index.js (used by npm test and standard Node environments)
+const apiOutFile = path.resolve(root, 'api', 'index.js');
+fs.mkdirSync(path.dirname(apiOutFile), { recursive: true });
 await build({
-  entryPoints: [path.resolve(process.cwd(), 'scripts', 'vercel-entry.ts')],
+  entryPoints: [entryPoint],
   bundle: true,
   format: 'esm',
   platform: 'node',
-  target: 'node20',
-  outfile: outFile,
+  target: 'node22',
+  outfile: apiOutFile,
   external: ['express', 'mysql2', 'mysql2/promise', 'vite'],
   define: {
     'process.env.NAFTAL_NO_LISTEN': '"1"',
@@ -21,3 +24,99 @@ await build({
   },
   logLevel: 'info',
 });
+
+// 2. Build self-contained Vercel Build Output API v3 (.vercel/output)
+// Guarantees /api/* is always deployed as a Node.js 22 Serverless Function on Vercel
+// even when framework is static or api/index.js is bypassed by pre-build scanning.
+const voRoot = path.resolve(root, '.vercel', 'output');
+const voStatic = path.join(voRoot, 'static');
+const voFuncDir = path.join(voRoot, 'functions', 'api', 'index.func');
+
+fs.rmSync(voRoot, { recursive: true, force: true });
+fs.mkdirSync(voStatic, { recursive: true });
+fs.mkdirSync(voFuncDir, { recursive: true });
+
+// Copy Vite dist/ -> .vercel/output/static/
+const distDir = path.resolve(root, 'dist');
+if (fs.existsSync(distDir)) {
+  fs.cpSync(distDir, voStatic, { recursive: true, force: true });
+}
+
+// Bundle full Express + mysql2 handler (with createRequire banner for CJS deps inside ESM)
+await build({
+  entryPoints: [entryPoint],
+  bundle: true,
+  format: 'esm',
+  platform: 'node',
+  target: 'node22',
+  outfile: path.join(voFuncDir, 'index.mjs'),
+  external: ['vite'],
+  define: {
+    'process.env.NAFTAL_NO_LISTEN': '"1"',
+    'process.env.VERCEL': '"1"',
+  },
+  banner: {
+    js: [
+      '// Self-contained Vercel Build Output API v3 function',
+      "import { createRequire as __createRequire } from 'node:module';",
+      'const require = __createRequire(import.meta.url);',
+    ].join('\n'),
+  },
+  logLevel: 'info',
+});
+
+// Copy database/ inside the function so authenticated admin downloads work on Vercel
+const dbDir = path.resolve(root, 'database');
+if (fs.existsSync(dbDir)) {
+  fs.cpSync(dbDir, path.join(voFuncDir, 'database'), { recursive: true, force: true });
+}
+
+fs.writeFileSync(
+  path.join(voFuncDir, 'package.json'),
+  JSON.stringify({ type: 'module' }, null, 2)
+);
+
+fs.writeFileSync(
+  path.join(voFuncDir, '.vc-config.json'),
+  JSON.stringify(
+    {
+      runtime: 'nodejs22.x',
+      handler: 'index.mjs',
+      launcherType: 'Nodejs',
+      maxDuration: 30,
+      shouldAddHelpers: true,
+    },
+    null,
+    2
+  )
+);
+
+const securityHeaders = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+};
+
+fs.writeFileSync(
+  path.join(voRoot, 'config.json'),
+  JSON.stringify(
+    {
+      version: 3,
+      routes: [
+        { src: '^/assets/(.*)$', headers: { 'Cache-Control': 'public, max-age=31536000, immutable' }, continue: true },
+        { src: '^/(.*)$', headers: securityHeaders, continue: true },
+        { src: '^/api/(.*)$', dest: '/api/index?__vpath=/api/$1' },
+        { src: '^/database/(.*)$', dest: '/api/index?__vpath=/database/$1' },
+        { src: '^/xampp-php82/(.*)$', dest: '/api/index?__vpath=/xampp-php82/$1' },
+        { src: '^/\\.data/(.*)$', dest: '/api/index?__vpath=/.data/$1' },
+        { src: '^/\\.backups/(.*)$', dest: '/api/index?__vpath=/.backups/$1' },
+        { handle: 'filesystem' },
+        { src: '^/(.*)$', dest: '/index.html' },
+      ],
+    },
+    null,
+    2
+  )
+);
+
+console.log('Generated Vercel Build Output API v3 at .vercel/output');

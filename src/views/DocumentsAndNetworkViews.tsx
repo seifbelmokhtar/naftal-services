@@ -2,15 +2,89 @@ import React, { useState } from 'react';
 import { useStore } from '../context/StoreContext';
 import { useLanguage } from '../context/LanguageContext';
 import { trLocaliteType, trRegion } from '../i18n/domain';
-import { PublicShell } from '../components/Shells';
-
+import { AppShell, PublicShell } from '../components/Shells';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { isStaffRole } from '../utils/rbac';
+import { DepotStation, LocaliteClient } from '../types';
 
 export const LocalitesView: React.FC = () => {
-  const { localites, user, navigateToLoginWithCode, go } = useStore();
+  const {
+    localites,
+    user,
+    navigateToLoginWithCode,
+    addLocalite,
+    updateLocalite,
+    deleteLocalite,
+    go,
+  } = useStore();
   const { lang, pick } = useLanguage();
   const [typeFilter, setTypeFilter] = useState<'ALL' | 'PVA' | 'GL' | 'GD'>('ALL');
   const [query, setQuery] = useState('');
+  const [formOpen, setFormOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [formCode, setFormCode] = useState('');
+  const [formSecondary, setFormSecondary] = useState('');
+  const [formNom, setFormNom] = useState('');
+  const [formType, setFormType] = useState<'PVA' | 'GL' | 'GD'>('PVA');
+  const [formError, setFormError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<LocaliteClient | null>(null);
+
+  const staffMode = user.authenticated && isStaffRole(user.role);
+  const isAdmin = user.authenticated && user.role === 'Administrateur';
+  const Shell = staffMode ? AppShell : PublicShell;
+
+  const openCreateForm = () => {
+    setEditingId(null);
+    setFormCode('');
+    setFormSecondary('');
+    setFormNom('');
+    setFormType('PVA');
+    setFormError('');
+    setFormOpen(true);
+  };
+
+  const openEditForm = (item: LocaliteClient) => {
+    setEditingId(item.id);
+    setFormCode(item.code);
+    setFormSecondary(item.codeSecondary || '');
+    setFormNom(item.nom);
+    setFormType(item.type);
+    setFormError('');
+    setFormOpen(true);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const code = formCode.trim().toUpperCase();
+    const codeSecondary = formSecondary.trim().toUpperCase();
+    const nom = formNom.trim();
+    if (code.length < 3) {
+      setFormError(pick('Code client requis (min. 3 caractères).', 'رمز الزبون مطلوب (3 أحرف على الأقل).'));
+      return;
+    }
+    if (nom.length < 2) {
+      setFormError(pick('Désignation / localité requise.', 'التسمية / المنطقة مطلوبة.'));
+      return;
+    }
+    setSaving(true);
+    setFormError('');
+    const result = editingId
+      ? await updateLocalite(editingId, { code, codeSecondary, nom, type: formType })
+      : await addLocalite({
+          code,
+          ...(codeSecondary ? { codeSecondary } : {}),
+          nom,
+          type: formType,
+        });
+    setSaving(false);
+    if (!result.ok) {
+      setFormError(result.error || pick('Erreur lors de l’enregistrement.', 'حدث خطأ أثناء الحفظ.'));
+      return;
+    }
+    setFormOpen(false);
+    setEditingId(null);
+  };
 
   const filtered = localites.filter(
     (l) =>
@@ -28,11 +102,11 @@ export const LocalitesView: React.FC = () => {
   };
 
   return (
-    <PublicShell>
+    <Shell>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-headline text-2xl sm:text-[32px] font-bold text-brand-navy">
-            {pick('Localités & Réseau Clients (Mostaganem)', 'المحليات وشبكة الزبائن (مستغانم)')}
+            {pick('Localités & Réseau Clients (Mostaganem)', 'المناطق والعملاء (مستغانم)')}
           </h1>
           <p className="font-body text-[14px] text-light-on-surface-variant">
             {pick(
@@ -42,14 +116,121 @@ export const LocalitesView: React.FC = () => {
             <span className="font-mono" dir="ltr">Cod_clt</span>.
           </p>
         </div>
-        <div className="flex items-center gap-3 text-[13px] font-mono tabular-nums" dir="ltr">
-          <span>PVA : {countByType.PVA}</span>
-          <span>·</span>
-          <span>GL : {countByType.GL}</span>
-          <span>·</span>
-          <span>GD : {countByType.GD}</span>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2.5 text-[13px] font-mono tabular-nums text-light-on-surface-variant" dir="ltr">
+            <span>PVA : {countByType.PVA}</span>
+            <span>·</span>
+            <span>GL : {countByType.GL}</span>
+            <span>·</span>
+            <span>GD : {countByType.GD}</span>
+          </div>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={openCreateForm}
+              className="px-4 py-2.5 rounded-lg bg-light-secondary-container text-light-on-secondary-container font-label text-[13px] font-semibold hover:brightness-95 whitespace-nowrap cursor-pointer transition"
+            >
+              {pick('+ Ajouter une localité / client', '+ إضافة منطقة / عميل')}
+            </button>
+          )}
         </div>
       </div>
+
+      {isAdmin && formOpen && (
+        <form
+          onSubmit={handleSubmit}
+          className="rounded-xl bg-light-surface-container-lowest border border-brand-navy p-5 flex flex-col gap-4"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-headline text-[18px] font-bold text-brand-navy">
+              {editingId
+                ? pick('Modifier la localité / client', 'تعديل المنطقة / العميل')
+                : pick('Nouvelle localité / client', 'إضافة منطقة / عميل جديد')}
+            </h2>
+            <button
+              type="button"
+              onClick={() => {
+                setFormOpen(false);
+                setEditingId(null);
+                setFormError('');
+              }}
+              className="text-[13px] font-label font-semibold text-light-on-surface-variant hover:text-brand-navy cursor-pointer"
+            >
+              {pick('Annuler', 'إلغاء')}
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-[12px] font-semibold text-brand-navy">
+                {pick('Code client (Cod_clt) *', 'رمز العميل (Cod_clt) *')}
+              </span>
+              <input
+                type="text"
+                dir="ltr"
+                value={formCode}
+                onChange={(e) => setFormCode(e.target.value)}
+                placeholder="ex. N7890"
+                className="rounded-lg bg-light-surface-container-low border border-light-outline-variant px-3 py-2 text-[14px] font-mono"
+              />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-[12px] font-semibold text-brand-navy">
+                {pick('Code secondaire (Code K)', 'الرمز الثانوي (Code K)')}
+              </span>
+              <input
+                type="text"
+                dir="ltr"
+                value={formSecondary}
+                onChange={(e) => setFormSecondary(e.target.value)}
+                placeholder="ex. K2290"
+                className="rounded-lg bg-light-surface-container-low border border-light-outline-variant px-3 py-2 text-[14px] font-mono"
+              />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-[12px] font-semibold text-brand-navy">
+                {pick('Type *', 'النوع *')}
+              </span>
+              <select
+                value={formType}
+                onChange={(e) => setFormType(e.target.value as 'PVA' | 'GL' | 'GD')}
+                className="rounded-lg bg-light-surface-container-low border border-light-outline-variant px-3 py-2 text-[14px]"
+              >
+                <option value="PVA">{pick('PVA — Point de Vente Agréé', 'PVA — نقطة بيع معتمدة')}</option>
+                <option value="GL">{pick('GL — Gérance Libre', 'GL — التسيير الحر')}</option>
+                <option value="GD">{pick('GD — Gestion Directe', 'GD — التسيير المباشر')}</option>
+              </select>
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-[12px] font-semibold text-brand-navy">
+                {pick('Désignation / Localité *', 'التسمية / المنطقة *')}
+              </span>
+              <input
+                type="text"
+                value={formNom}
+                onChange={(e) => setFormNom(e.target.value)}
+                placeholder={pick('ex. PVA OUED EL KHEIR', 'مثال: PVA OUED EL KHEIR')}
+                className="rounded-lg bg-light-surface-container-low border border-light-outline-variant px-3 py-2 text-[14px]"
+              />
+            </label>
+          </div>
+          {formError && (
+            <p className="text-[13px] font-medium text-light-error">{formError}</p>
+          )}
+          <div className="flex justify-end gap-2">
+            <button
+              type="submit"
+              disabled={saving}
+              className="px-5 py-2.5 rounded-lg bg-brand-navy text-light-on-primary font-label text-[13px] font-semibold hover:bg-light-primary disabled:opacity-60 cursor-pointer transition-colors"
+            >
+              {saving
+                ? pick('Enregistrement...', 'جاري الحفظ...')
+                : editingId
+                ? pick('Enregistrer les modifications', 'حفظ التعديلات')
+                : pick('Ajouter au répertoire', 'إضافة إلى الدليل')}
+            </button>
+          </div>
+        </form>
+      )}
 
       <div className="flex flex-wrap gap-2">
         {(
@@ -96,7 +277,7 @@ export const LocalitesView: React.FC = () => {
       </div>
 
       <section className="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant overflow-x-auto">
-        <table className="w-full min-w-[600px] text-start border-collapse">
+        <table className="w-full min-w-[640px] text-start border-collapse">
           <thead className="bg-light-surface-container-low border-b border-light-outline-variant">
             <tr>
               <th scope="col" className="px-4 py-3 font-label text-[12px] font-semibold">
@@ -131,7 +312,24 @@ export const LocalitesView: React.FC = () => {
                 <td className="px-4 py-3 text-[14px] font-medium">{item.nom}</td>
                 <td className="px-4 py-3 text-end">
                   <div className="inline-flex items-center gap-2">
-                    {isStaffRole(user) ? (
+                    {isAdmin ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => openEditForm(item)}
+                          className="px-3 py-1 rounded border border-brand-navy text-brand-navy font-label text-[12px] font-semibold hover:bg-brand-navy hover:text-light-on-primary whitespace-nowrap cursor-pointer transition-colors"
+                        >
+                          {pick('Modifier', 'تعديل')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(item)}
+                          className="px-3 py-1 rounded border border-light-error text-light-error font-label text-[12px] font-semibold hover:bg-light-error hover:text-white whitespace-nowrap cursor-pointer transition-colors"
+                        >
+                          {pick('Supprimer', 'حذف')}
+                        </button>
+                      </>
+                    ) : isStaffRole(user) ? (
                       <button
                         type="button"
                         onClick={() => go('catalogue')}
@@ -155,19 +353,121 @@ export const LocalitesView: React.FC = () => {
           </tbody>
         </table>
       </section>
-    </PublicShell>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title={pick('Supprimer cette localité / client ?', 'حذف هذه المنطقة / العميل؟')}
+        description={
+          deleteTarget
+            ? pick(
+                `Confirmez la suppression définitive de ${deleteTarget.code} — ${deleteTarget.nom}.`,
+                `هل تؤكد الحذف النهائي لـ ${deleteTarget.code} — ${deleteTarget.nom}؟`
+              )
+            : ''
+        }
+        confirmLabel={pick('Supprimer', 'حذف')}
+        tone="danger"
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          await deleteLocalite(deleteTarget.id);
+          setDeleteTarget(null);
+        }}
+      />
+    </Shell>
   );
 };
 
 export const DepotsNetworkView: React.FC = () => {
-  const { depots, user, navigateToLoginWithCode, go } = useStore();
+  const {
+    depots,
+    user,
+    navigateToLoginWithCode,
+    addDepot,
+    updateDepot,
+    deleteDepot,
+    go,
+  } = useStore();
   const { lang, pick } = useLanguage();
   const [regionFilter, setRegionFilter] = useState<string>('Toutes');
   const [uniteFilter, setUniteFilter] = useState<string>('Toutes');
   const [query, setQuery] = useState('');
+  const [formOpen, setFormOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [formCode, setFormCode] = useState('');
+  const [formRaison, setFormRaison] = useState('');
+  const [formRegion, setFormRegion] = useState<'Mostaganem' | 'Oran' | 'SBA'>('Mostaganem');
+  const [formDi, setFormDi] = useState('222');
+  const [formSecteur, setFormSecteur] = useState('25');
+  const [formUnite, setFormUnite] = useState('822');
+  const [formError, setFormError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<DepotStation | null>(null);
+
+  const staffMode = user.authenticated && isStaffRole(user.role);
+  const isAdmin = user.authenticated && user.role === 'Administrateur';
+  const Shell = staffMode ? AppShell : PublicShell;
+
+  const openCreateForm = () => {
+    setEditingId(null);
+    setFormCode('');
+    setFormRaison('');
+    setFormRegion('Mostaganem');
+    setFormDi('222');
+    setFormSecteur('25');
+    setFormUnite('822');
+    setFormError('');
+    setFormOpen(true);
+  };
+
+  const openEditForm = (d: DepotStation) => {
+    setEditingId(d.id);
+    setFormCode(d.code);
+    setFormRaison(d.raisonSociale);
+    setFormRegion(d.region);
+    setFormDi(d.di);
+    setFormSecteur(d.secteur);
+    setFormUnite(d.unite);
+    setFormError('');
+    setFormOpen(true);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const code = formCode.trim().toUpperCase();
+    const raisonSociale = formRaison.trim();
+    if (code.length < 3) {
+      setFormError(pick('Code station requis (min. 3 caractères).', 'رمز المحطة مطلوب (3 أحرف على الأقل).'));
+      return;
+    }
+    if (raisonSociale.length < 3) {
+      setFormError(pick('Raison sociale requise.', 'التسمية الاجتماعية مطلوبة.'));
+      return;
+    }
+    setSaving(true);
+    setFormError('');
+    const payload = {
+      code,
+      raisonSociale,
+      region: formRegion,
+      di: formDi.trim() || '222',
+      secteur: formSecteur.trim() || '25',
+      unite: formUnite.trim() || '822',
+    };
+    const result = editingId
+      ? await updateDepot(editingId, payload)
+      : await addDepot(payload);
+    setSaving(false);
+    if (!result.ok) {
+      setFormError(result.error || pick('Erreur lors de l’enregistrement.', 'حدث خطأ أثناء الحفظ.'));
+      return;
+    }
+    setFormOpen(false);
+    setEditingId(null);
+  };
 
   const regions = ['Toutes', 'Mostaganem', 'Oran', 'SBA'];
-  const unites = ['Toutes', '822', '831'];
+  const unites = ['Toutes', ...Array.from(new Set(['822', '831', ...depots.map((d) => d.unite)]))];
 
   const filtered = depots.filter(
     (d) =>
@@ -179,18 +479,148 @@ export const DepotsNetworkView: React.FC = () => {
   );
 
   return (
-    <PublicShell>
-      <div>
-        <h1 className="font-headline text-2xl sm:text-[32px] font-bold text-brand-navy">
-          {pick('Stations-Services & Dépôts (Réseau Ouest)', 'محطات الخدمات والمستودعات (شبكة الغرب)')}
-        </h1>
-        <p className="font-body text-[14px] text-light-on-surface-variant">
-          {pick(
-            `${depots.length} stations en Gestion Directe (S/S GD) — Division 222 · Secteur 25 · Unités commerciales 822 et 831.`,
-            `${depots.length} محطة في التسيير المباشر (S/S GD) — المديرية 222 · القطاع 25 · الوحدات التجارية 822 و 831.`
-          )}
-        </p>
+    <Shell>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="font-headline text-2xl sm:text-[32px] font-bold text-brand-navy">
+            {pick('Stations-Services & Dépôts (Réseau Ouest)', 'المحطات والمستودعات (شبكة الغرب)')}
+          </h1>
+          <p className="font-body text-[14px] text-light-on-surface-variant">
+            {pick(
+              `${depots.length} stations en Gestion Directe (S/S GD) — Division 222 · Secteur 25 · Unités commerciales 822 et 831.`,
+              `${depots.length} محطة في التسيير المباشر (S/S GD) — المديرية 222 · القطاع 25 · الوحدات التجارية 822 و 831.`
+            )}
+          </p>
+        </div>
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={openCreateForm}
+            className="px-4 py-2.5 rounded-lg bg-light-secondary-container text-light-on-secondary-container font-label text-[13px] font-semibold hover:brightness-95 whitespace-nowrap cursor-pointer transition"
+          >
+            {pick('+ Ajouter une station / dépôt', '+ إضافة محطة / مستودع')}
+          </button>
+        )}
       </div>
+
+      {isAdmin && formOpen && (
+        <form
+          onSubmit={handleSubmit}
+          className="rounded-xl bg-light-surface-container-lowest border border-brand-navy p-5 flex flex-col gap-4"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-headline text-[18px] font-bold text-brand-navy">
+              {editingId
+                ? pick('Modifier la station / dépôt', 'تعديل المحطة / المستودع')
+                : pick('Nouvelle station / dépôt', 'إضافة محطة / مستودع جديد')}
+            </h2>
+            <button
+              type="button"
+              onClick={() => {
+                setFormOpen(false);
+                setEditingId(null);
+                setFormError('');
+              }}
+              className="text-[13px] font-label font-semibold text-light-on-surface-variant hover:text-brand-navy cursor-pointer"
+            >
+              {pick('Annuler', 'إلغاء')}
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-[12px] font-semibold text-brand-navy">
+                {pick('Code station *', 'رمز المحطة *')}
+              </span>
+              <input
+                type="text"
+                dir="ltr"
+                value={formCode}
+                onChange={(e) => setFormCode(e.target.value)}
+                placeholder="ex. R2740"
+                className="rounded-lg bg-light-surface-container-low border border-light-outline-variant px-3 py-2 text-[14px] font-mono"
+              />
+            </label>
+            <label className="flex flex-col gap-1 sm:col-span-2">
+              <span className="font-label text-[12px] font-semibold text-brand-navy">
+                {pick('Raison sociale *', 'التسمية الاجتماعية *')}
+              </span>
+              <input
+                type="text"
+                value={formRaison}
+                onChange={(e) => setFormRaison(e.target.value)}
+                placeholder="ex. S/S GD R2740 MOSTAGANEM NORD"
+                className="rounded-lg bg-light-surface-container-low border border-light-outline-variant px-3 py-2 text-[14px]"
+              />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-[12px] font-semibold text-brand-navy">
+                {pick('Pôle / Wilaya *', 'القطب / الولاية *')}
+              </span>
+              <select
+                value={formRegion}
+                onChange={(e) => setFormRegion(e.target.value as 'Mostaganem' | 'Oran' | 'SBA')}
+                className="rounded-lg bg-light-surface-container-low border border-light-outline-variant px-3 py-2 text-[14px]"
+              >
+                <option value="Mostaganem">{trRegion('Mostaganem', lang)}</option>
+                <option value="Oran">{trRegion('Oran', lang)}</option>
+                <option value="SBA">{trRegion('SBA', lang)}</option>
+              </select>
+            </label>
+            <div className="grid grid-cols-3 gap-2 sm:col-span-2">
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-[12px] font-semibold text-brand-navy">Di</span>
+                <input
+                  type="text"
+                  dir="ltr"
+                  value={formDi}
+                  onChange={(e) => setFormDi(e.target.value)}
+                  className="rounded-lg bg-light-surface-container-low border border-light-outline-variant px-3 py-2 text-[14px] font-mono"
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-[12px] font-semibold text-brand-navy">
+                  {pick('Secteur', 'القطاع')}
+                </span>
+                <input
+                  type="text"
+                  dir="ltr"
+                  value={formSecteur}
+                  onChange={(e) => setFormSecteur(e.target.value)}
+                  className="rounded-lg bg-light-surface-container-low border border-light-outline-variant px-3 py-2 text-[14px] font-mono"
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-[12px] font-semibold text-brand-navy">
+                  {pick('Unité c.', 'الوحدة ت.')}
+                </span>
+                <input
+                  type="text"
+                  dir="ltr"
+                  value={formUnite}
+                  onChange={(e) => setFormUnite(e.target.value)}
+                  className="rounded-lg bg-light-surface-container-low border border-light-outline-variant px-3 py-2 text-[14px] font-mono"
+                />
+              </label>
+            </div>
+          </div>
+          {formError && (
+            <p className="text-[13px] font-medium text-light-error">{formError}</p>
+          )}
+          <div className="flex justify-end gap-2">
+            <button
+              type="submit"
+              disabled={saving}
+              className="px-5 py-2.5 rounded-lg bg-brand-navy text-light-on-primary font-label text-[13px] font-semibold hover:bg-light-primary disabled:opacity-60 cursor-pointer transition-colors"
+            >
+              {saving
+                ? pick('Enregistrement...', 'جاري الحفظ...')
+                : editingId
+                ? pick('Enregistrer les modifications', 'حفظ التعديلات')
+                : pick('Ajouter la station', 'إضافة المحطة')}
+            </button>
+          </div>
+        </form>
+      )}
 
       {/* Regional quick filter cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -250,7 +680,7 @@ export const DepotsNetworkView: React.FC = () => {
       </div>
 
       <section className="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant overflow-x-auto">
-        <table className="w-full min-w-[680px] text-start border-collapse">
+        <table className="w-full min-w-[700px] text-start border-collapse">
           <thead className="bg-light-surface-container-low border-b border-light-outline-variant">
             <tr>
               <th scope="col" className="px-4 py-3 font-label text-[12px] font-semibold">
@@ -269,7 +699,7 @@ export const DepotsNetworkView: React.FC = () => {
                 {pick('Unité c.', 'الوحدة ت.')}
               </th>
               <th scope="col" className="px-4 py-3 font-label text-[12px] font-semibold text-end">
-                {pick('Approvisionnement', 'التموين')}
+                {pick('Actions', 'الإجراءات')}
               </th>
             </tr>
           </thead>
@@ -291,7 +721,24 @@ export const DepotsNetworkView: React.FC = () => {
                 </td>
                 <td className="px-4 py-3 text-end">
                   <div className="inline-flex items-center gap-2">
-                    {isStaffRole(user) ? (
+                    {isAdmin ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => openEditForm(d)}
+                          className="px-3 py-1 rounded border border-brand-navy text-brand-navy font-label text-[12px] font-semibold hover:bg-brand-navy hover:text-light-on-primary whitespace-nowrap cursor-pointer transition-colors"
+                        >
+                          {pick('Modifier', 'تعديل')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(d)}
+                          className="px-3 py-1 rounded border border-light-error text-light-error font-label text-[12px] font-semibold hover:bg-light-error hover:text-white whitespace-nowrap cursor-pointer transition-colors"
+                        >
+                          {pick('Supprimer', 'حذف')}
+                        </button>
+                      </>
+                    ) : isStaffRole(user) ? (
                       <button
                         type="button"
                         onClick={() => go('catalogue')}
@@ -315,7 +762,28 @@ export const DepotsNetworkView: React.FC = () => {
           </tbody>
         </table>
       </section>
-    </PublicShell>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title={pick('Supprimer cette station / dépôt ?', 'حذف هذه المحطة / المستودع؟')}
+        description={
+          deleteTarget
+            ? pick(
+                `Confirmez la suppression définitive de ${deleteTarget.code} — ${deleteTarget.raisonSociale}.`,
+                `هل تؤكد الحذف النهائي لـ ${deleteTarget.code} — ${deleteTarget.raisonSociale}؟`
+              )
+            : ''
+        }
+        confirmLabel={pick('Supprimer', 'حذف')}
+        tone="danger"
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          await deleteDepot(deleteTarget.id);
+          setDeleteTarget(null);
+        }}
+      />
+    </Shell>
   );
 };
 
@@ -347,9 +815,9 @@ export const SchemaView: React.FC = () => {
           route: 'panier' as const,
         },
         {
-          label: pick('Recevoir une confirmation par email (OTP)', 'تأكيد الطلبية عبر البريد الإلكتروني (OTP)'),
-          icon: 'mail',
-          route: 'panier' as const,
+          label: pick('Recevoir le numéro de commande et suivre son état', 'استلام رقم الطلبية ومتابعة حالتها'),
+          icon: 'receipt_long',
+          route: 'suivi' as const,
         },
         {
           label: pick('Suivre sa commande', 'متابعة حالة الطلبية'),

@@ -218,8 +218,8 @@ export const TRANSLATIONS = {
   },
   homeStep2Title: { fr: '2. Envoi (En attente)', ar: '2. الإرسال (في الانتظار)' },
   homeStep2Desc: {
-    fr: 'Confirmation OTP et transmission à l’annexe commerciale.',
-    ar: 'تأكيد برمز التحقق OTP وإرسال الطلبية إلى الملحقة التجارية.',
+    fr: 'Confirmation directe et transmission à l’annexe commerciale.',
+    ar: 'تأكيد مباشر وإرسال الطلبية إلى الملحقة التجارية.',
   },
   homeStep3Title: { fr: '3. Validation & Facture', ar: '3. المصادقة والفاتورة' },
   homeStep3Desc: {
@@ -301,7 +301,7 @@ export const TRANSLATIONS = {
   cartAddressPlaceholder: { fr: 'Ex. Route Nationale 11, Mostaganem', ar: 'مثال: الطريق الوطني 11، مستغانم' },
   cartEmailOtpLabel: { fr: 'E-mail pour code OTP de confirmation', ar: 'البريد الإلكتروني لرمز التحقق OTP' },
   cartTotalLabel: { fr: 'Total TTC', ar: 'المبلغ الإجمالي' },
-  cartSubmitBtn: { fr: 'Passer la commande (Envoi OTP)', ar: 'إرسال الطلبية (برمز OTP)' },
+  cartSubmitBtn: { fr: 'Confirmer la commande', ar: 'تأكيد الطلبية' },
   cartLoginToSubmit: { fr: 'Se connecter pour passer commande', ar: 'تسجيل الدخول لإرسال الطلبية' },
   cartOtpTitle: { fr: 'Confirmation par code OTP', ar: 'التأكيد عبر رمز التحقق OTP' },
   cartOtpDesc: {
@@ -827,8 +827,8 @@ export const TRANSLATIONS = {
   toastInvalidAddr: { fr: 'Adresse de livraison invalide.', ar: 'عنوان التسليم غير صالح.' },
   toastInvalidOtpEmail: { fr: 'E-mail OTP invalide.', ar: 'البريد الإلكتروني لرمز OTP غير صالح.' },
   toastOrderSubmittedOtp: {
-    fr: 'Commande {id} confirmée par OTP.',
-    ar: 'تم إرسال وتأكيد الطلبية {id} عبر رمز OTP.',
+    fr: 'Commande {id} enregistrée avec succès.',
+    ar: 'تم تسجيل الطلبية {id} بنجاح.',
   },
   toastOrderStatusUpdated: {
     fr: 'Statut de commande mis à jour.',
@@ -983,8 +983,8 @@ export const TRANSLATIONS = {
     ar: 'انخفضت الكمية المتوفرة تحت الحد الأدنى ({stock} وحدة).',
   },
   notifNewOrderTitle: {
-    fr: 'Nouvelle commande {id} (OTP confirmé)',
-    ar: 'طلبية جديدة {id} (مؤكدة برمز OTP)',
+    fr: 'Nouvelle commande {id}',
+    ar: 'طلبية جديدة {id}',
   },
   notifNewOrderMsg: {
     fr: '{client} a soumis une commande de {total} à valider.',

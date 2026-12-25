@@ -258,6 +258,92 @@ try {
     );
   });
 
+  await check('Orders submit directly without OTP and /api/orders/otp/request is removed', async () => {
+    const otpRes = await reqJson('POST', '/api/orders/otp/request', {
+      token: tokens['N7619'],
+      body: { email: 'n7619@pva-naftal.dz' },
+    });
+    assert.equal(otpRes.status, 404);
+
+    const orderRes = await reqJson('POST', '/api/orders', {
+      token: tokens['N7619'],
+      body: {
+        mode: 'Livraison à domicile',
+        adresse: 'Route de Mazagran, Mostaganem',
+        paymentMethod: 'Virement bancaire',
+        items: [{ productId: 1, qty: 1 }],
+      },
+    });
+    assert.equal(orderRes.status, 201);
+    assert.equal(orderRes.data.ok, true);
+    assert.ok(orderRes.data.order?.id?.startsWith('CMD-'));
+    assert.equal(orderRes.data.order.statut, 'en_attente');
+  });
+
+  await check('Admin-only CRUD for localites and depots enforces RBAC', async () => {
+    assert.equal(
+      (
+        await reqJson('POST', '/api/admin/localites', {
+          body: { code: 'T9001', nom: 'TEST LOC', type: 'PVA' },
+        })
+      ).status,
+      401
+    );
+    assert.equal(
+      (
+        await reqJson('POST', '/api/admin/localites', {
+          token: tokens['EMP-2278'],
+          body: { code: 'T9001', nom: 'TEST LOC', type: 'PVA' },
+        })
+      ).status,
+      403
+    );
+    assert.equal(
+      (
+        await reqJson('POST', '/api/admin/depots', {
+          token: tokens['N7619'],
+          body: { code: 'R9001', raisonSociale: 'S/S TEST', region: 'Mostaganem' },
+        })
+      ).status,
+      403
+    );
+
+    const locAdd = await reqJson('POST', '/api/admin/localites', {
+      token: tokens['ADM-2278'],
+      body: { code: 'T9001', nom: 'TEST PVA', type: 'PVA' },
+    });
+    assert.equal(locAdd.status, 201);
+    const locId = locAdd.data.localite.id;
+    const locPatch = await reqJson('PATCH', `/api/admin/localites/${locId}`, {
+      token: tokens['ADM-2278'],
+      body: { nom: 'TEST GL EDITED', type: 'GL' },
+    });
+    assert.equal(locPatch.status, 200);
+    assert.equal(locPatch.data.localite.type, 'GL');
+    const locDel = await reqJson('DELETE', `/api/admin/localites/${locId}`, {
+      token: tokens['ADM-2278'],
+    });
+    assert.equal(locDel.status, 200);
+
+    const depAdd = await reqJson('POST', '/api/admin/depots', {
+      token: tokens['ADM-2278'],
+      body: { code: 'R9001', raisonSociale: 'S/S GD R9001 TEST', region: 'Mostaganem', di: '222', secteur: '25', unite: '822' },
+    });
+    assert.equal(depAdd.status, 201);
+    const depId = depAdd.data.depot.id;
+    const depPatch = await reqJson('PATCH', `/api/admin/depots/${depId}`, {
+      token: tokens['ADM-2278'],
+      body: { region: 'Oran', unite: '831' },
+    });
+    assert.equal(depPatch.status, 200);
+    assert.equal(depPatch.data.depot.region, 'Oran');
+    assert.equal(depPatch.data.depot.unite, '831');
+    const depDel = await reqJson('DELETE', `/api/admin/depots/${depId}`, {
+      token: tokens['ADM-2278'],
+    });
+    assert.equal(depDel.status, 200);
+  });
+
   await check('Built dist/ contains SPA entry and static assets', async () => {
     assert.ok(fs.existsSync(path.resolve(process.cwd(), 'dist', 'index.html')));
     assert.ok(fs.existsSync(path.resolve(process.cwd(), 'dist', 'favicon.ico')));

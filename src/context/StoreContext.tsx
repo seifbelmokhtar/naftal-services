@@ -179,13 +179,11 @@ interface StoreContextValue extends PersistedState {
   buyNow: (productId: number, qty?: number) => void;
   updateCartQty: (productId: number, delta: number) => void;
   removeFromCart: (productId: number) => void;
-  requestOrderOtp: (email: string) => Promise<{ ok: boolean; error?: string; message?: string }>;
   submitOrder: (details: {
     client: string;
     mode: string;
     adresse: string;
     paymentMethod?: string;
-    otp: string;
   }) => Promise<{ ok: boolean; orderId?: string; error?: string }>;
   updateOrderStatus: (orderId: string, statut: OrderStatus, motifRefus?: string) => Promise<void>;
   recordPayment: (orderId: string, methode: string) => Promise<void>;
@@ -234,6 +232,18 @@ interface StoreContextValue extends PersistedState {
   ) => Promise<{ ok: boolean; message?: string; error?: string }>;
   toggleRolePermission: (roleId: string, permKey: string) => Promise<void>;
   addAnnexe: (payload: Omit<AnnexeInfo, 'id'>) => Promise<void>;
+  addLocalite: (payload: Omit<LocaliteClient, 'id'>) => Promise<{ ok: boolean; error?: string }>;
+  updateLocalite: (
+    id: string,
+    payload: Partial<Omit<LocaliteClient, 'id'>>
+  ) => Promise<{ ok: boolean; error?: string }>;
+  deleteLocalite: (id: string) => Promise<boolean>;
+  addDepot: (payload: Omit<DepotStation, 'id'>) => Promise<{ ok: boolean; error?: string }>;
+  updateDepot: (
+    id: string,
+    payload: Partial<Omit<DepotStation, 'id'>>
+  ) => Promise<{ ok: boolean; error?: string }>;
+  deleteDepot: (id: string) => Promise<boolean>;
   updateProfile: (profile: ActiveUser) => Promise<void>;
   changePassword: (
     currentPassword: string,
@@ -617,36 +627,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }));
   }, []);
 
-  const requestOrderOtp = useCallback(
-    async (email: string): Promise<{ ok: boolean; error?: string; message?: string }> => {
-      try {
-        const { ok, body } = await apiFetch<{ ok: boolean; message?: string }>(
-          '/api/orders/otp/request',
-          {
-            method: 'POST',
-            body: JSON.stringify({ email }),
-          }
-        );
-        if (!ok) {
-          const msg = body.message || 'Erreur lors de l’envoi du code OTP.';
-          showToast(msg, 'error');
-          return { ok: false, error: msg };
-        }
-        return { ok: true, message: body.message };
-      } catch {
-        return { ok: false, error: 'Serveur inaccessible.' };
-      }
-    },
-    [apiFetch, showToast]
-  );
-
   const submitOrder = useCallback(
     async (details: {
       client: string;
       mode: string;
       adresse: string;
       paymentMethod?: string;
-      otp: string;
     }): Promise<{ ok: boolean; orderId?: string; error?: string }> => {
       const lang = getStoredLang();
       if (!data.user.authenticated) {
@@ -669,13 +655,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             mode: details.mode,
             adresse: details.adresse,
             paymentMethod: details.paymentMethod,
-            otp: details.otp,
             items: data.cart.map((c) => ({ productId: c.productId, qty: c.qty })),
           }),
         });
 
         if (!ok || !body.order) {
-          const msg = body.message || translate(lang, 'cartOtpWrong');
+          const msg = body.message || (lang === 'ar' ? 'تعذر إرسال الطلبية.' : 'Impossible d’enregistrer la commande.');
           showToast(msg, 'error');
           return { ok: false, error: msg };
         }
@@ -1363,6 +1348,182 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [apiFetch, applyServerState, showToast]
   );
 
+  const addLocalite = useCallback(
+    async (payload: Omit<LocaliteClient, 'id'>): Promise<{ ok: boolean; error?: string }> => {
+      try {
+        const { ok, body } = await apiFetch<{
+          ok: boolean;
+          message?: string;
+          state?: Partial<PersistedState>;
+        }>('/api/admin/localites', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+        if (!ok) {
+          const msg = body.message || 'Ajout impossible.';
+          showToast(msg, 'error');
+          return { ok: false, error: msg };
+        }
+        if (body.state) applyServerState(body.state);
+        showToast(
+          getStoredLang() === 'ar'
+            ? `تمت إضافة ${payload.code} — ${payload.nom}`
+            : `Localité ajoutée : ${payload.code} — ${payload.nom}`
+        );
+        return { ok: true };
+      } catch {
+        return { ok: false, error: 'Erreur réseau.' };
+      }
+    },
+    [apiFetch, applyServerState, showToast]
+  );
+
+  const updateLocalite = useCallback(
+    async (
+      id: string,
+      payload: Partial<Omit<LocaliteClient, 'id'>>
+    ): Promise<{ ok: boolean; error?: string }> => {
+      try {
+        const { ok, body } = await apiFetch<{
+          ok: boolean;
+          message?: string;
+          state?: Partial<PersistedState>;
+        }>(`/api/admin/localites/${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          body: JSON.stringify(payload),
+        });
+        if (!ok) {
+          const msg = body.message || 'Mise à jour impossible.';
+          showToast(msg, 'error');
+          return { ok: false, error: msg };
+        }
+        if (body.state) applyServerState(body.state);
+        showToast(
+          getStoredLang() === 'ar' ? 'تم تحديث المنطقة / الزبون بنجاح.' : 'Localité / client mis à jour.'
+        );
+        return { ok: true };
+      } catch {
+        return { ok: false, error: 'Erreur réseau.' };
+      }
+    },
+    [apiFetch, applyServerState, showToast]
+  );
+
+  const deleteLocalite = useCallback(
+    async (id: string): Promise<boolean> => {
+      try {
+        const { ok, body } = await apiFetch<{
+          ok: boolean;
+          message?: string;
+          state?: Partial<PersistedState>;
+        }>(`/api/admin/localites/${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+        });
+        if (!ok) {
+          showToast(body.message || 'Suppression impossible.', 'error');
+          return false;
+        }
+        if (body.state) applyServerState(body.state);
+        showToast(
+          getStoredLang() === 'ar' ? 'تم حذف المنطقة / الزبون.' : 'Localité / client supprimé.'
+        );
+        return true;
+      } catch {
+        showToast('Erreur réseau.', 'error');
+        return false;
+      }
+    },
+    [apiFetch, applyServerState, showToast]
+  );
+
+  const addDepot = useCallback(
+    async (payload: Omit<DepotStation, 'id'>): Promise<{ ok: boolean; error?: string }> => {
+      try {
+        const { ok, body } = await apiFetch<{
+          ok: boolean;
+          message?: string;
+          state?: Partial<PersistedState>;
+        }>('/api/admin/depots', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+        if (!ok) {
+          const msg = body.message || 'Ajout impossible.';
+          showToast(msg, 'error');
+          return { ok: false, error: msg };
+        }
+        if (body.state) applyServerState(body.state);
+        showToast(
+          getStoredLang() === 'ar'
+            ? `تمت إضافة المحطة ${payload.code}`
+            : `Station / dépôt ajouté : ${payload.code}`
+        );
+        return { ok: true };
+      } catch {
+        return { ok: false, error: 'Erreur réseau.' };
+      }
+    },
+    [apiFetch, applyServerState, showToast]
+  );
+
+  const updateDepot = useCallback(
+    async (
+      id: string,
+      payload: Partial<Omit<DepotStation, 'id'>>
+    ): Promise<{ ok: boolean; error?: string }> => {
+      try {
+        const { ok, body } = await apiFetch<{
+          ok: boolean;
+          message?: string;
+          state?: Partial<PersistedState>;
+        }>(`/api/admin/depots/${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          body: JSON.stringify(payload),
+        });
+        if (!ok) {
+          const msg = body.message || 'Mise à jour impossible.';
+          showToast(msg, 'error');
+          return { ok: false, error: msg };
+        }
+        if (body.state) applyServerState(body.state);
+        showToast(
+          getStoredLang() === 'ar' ? 'تم تحديث المحطة / المستودع بنجاح.' : 'Station / dépôt mis à jour.'
+        );
+        return { ok: true };
+      } catch {
+        return { ok: false, error: 'Erreur réseau.' };
+      }
+    },
+    [apiFetch, applyServerState, showToast]
+  );
+
+  const deleteDepot = useCallback(
+    async (id: string): Promise<boolean> => {
+      try {
+        const { ok, body } = await apiFetch<{
+          ok: boolean;
+          message?: string;
+          state?: Partial<PersistedState>;
+        }>(`/api/admin/depots/${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+        });
+        if (!ok) {
+          showToast(body.message || 'Suppression impossible.', 'error');
+          return false;
+        }
+        if (body.state) applyServerState(body.state);
+        showToast(
+          getStoredLang() === 'ar' ? 'تم حذف المحطة / المستودع.' : 'Station / dépôt supprimé.'
+        );
+        return true;
+      } catch {
+        showToast('Erreur réseau.', 'error');
+        return false;
+      }
+    },
+    [apiFetch, applyServerState, showToast]
+  );
+
   const updateProfile = useCallback(
     async (profile: ActiveUser) => {
       const lang = getStoredLang();
@@ -1627,8 +1788,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         cartCount,
         unreadNotificationsCount,
         scopedNotifications,
-        localites: REAL_LOCALITES,
-        depots: REAL_DEPOTS,
+        localites:
+          Array.isArray(data.localites) && data.localites.length > 0
+            ? data.localites
+            : REAL_LOCALITES,
+        depots:
+          Array.isArray(data.depots) && data.depots.length > 0
+            ? data.depots
+            : REAL_DEPOTS,
         hasPermission,
         go,
         setCatalogCategory,
@@ -1643,7 +1810,6 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         buyNow,
         updateCartQty,
         removeFromCart,
-        requestOrderOtp,
         submitOrder,
         updateOrderStatus,
         recordPayment,
@@ -1672,6 +1838,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         lookupRecoveryAccount,
         toggleRolePermission,
         addAnnexe,
+        addLocalite,
+        updateLocalite,
+        deleteLocalite,
+        addDepot,
+        updateDepot,
+        deleteDepot,
         updateProfile,
         changePassword,
         loginUser,

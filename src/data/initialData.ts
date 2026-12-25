@@ -408,7 +408,7 @@ export const INITIAL_STATE: PersistedState = {
       role: 'Client',
       action: 'Création commande',
       cible: 'CMD-2026-0412',
-      details: 'Commande soumise par OTP (145 800,00 DA) — Statut En attente.',
+      details: 'Commande soumise (145 800,00 DA) — Statut En attente.',
     },
     {
       id: 2,

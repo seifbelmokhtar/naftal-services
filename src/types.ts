@@ -305,4 +305,6 @@ export interface PersistedState {
   categories: CategoryInfo[];
   roles: RoleConfig[];
   annexes: AnnexeInfo[];
+  localites?: LocaliteClient[];
+  depots?: DepotStation[];
 }

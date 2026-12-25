@@ -142,7 +142,7 @@ export const PROFILE_LOGIN_PRESETS: Array<{
     roleBadge: 'Client PVA',
     code: 'N7619',
     email: 'n7619@pva-naftal.dz',
-    desc: 'Catalogue, commandes OTP, suivi, factures & réclamations',
+    desc: 'Catalogue, commandes, suivi, factures & réclamations',
   },
   {
     label: 'S/S ZEBOUDJI BOUABDELLAH',

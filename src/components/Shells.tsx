@@ -356,6 +356,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       heading: t('grpCommercial'),
       items: [
         ['commandes', 'shopping_cart', user.role === 'Client' ? t('sideMyOrders') : t('sideOrders')],
+        ['suivi', 'track_changes', t('navTrack')],
         ['facture', 'receipt_long', user.role === 'Client' ? t('sideMyInvoices') : t('sideInvoices')],
         ['paiements', 'payments', user.role === 'Client' ? t('sideMyPayments') : t('sidePayments')],
         ['reclamations', 'support_agent', user.role === 'Client' ? t('sideMyClaims') : t('sideClaims')],

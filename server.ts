@@ -818,7 +818,6 @@ export function createNaftalApp(initialStore?: ServerStoreState): {
   const dbRateLimit = createRateLimiter(30, 60_000);
 
   app.use('/api/auth', authRateLimit);
-  app.use('/api/orders/otp', otpRateLimit);
   app.use('/api/db', dbRateLimit);
 
   app.get('/api/health', (_req: Request, res: Response) => {
@@ -1266,66 +1265,15 @@ export function createNaftalApp(initialStore?: ServerStoreState): {
     });
   });
 
-  app.post('/api/orders/otp/request', (req: Request, res: Response) => {
-    const caller = requireAuth(req, res, ['Administrateur', 'Employé commercial', 'Client']);
-    if (!caller) return;
-    const body = req.body && typeof req.body === 'object' ? req.body : {};
-    const email = cleanText(body.email || caller.email, 160).toLowerCase();
-    if (!isValidEmailServer(email)) {
-      res.status(400).json({ ok: false, message: 'Adresse e-mail invalide pour la réception du code OTP.' });
-      return;
-    }
-    const code = String(crypto.randomInt(100000, 1000000));
-    otpChallenges.set(`order:${caller.code.toUpperCase()}`, {
-      hash: hashOtp(code, OTP_SALT),
-      targetCode: caller.code,
-      targetEmail: email,
-      purpose: 'order',
-      expiresAt: Date.now() + OTP_TTL_MS,
-      attempts: 0,
-    });
-
-    res.json({
-      ok: true,
-      message: `Un code OTP de confirmation valable 10 minutes a été envoyé à ${email}.`,
-      ...(process.env.NAFTAL_DEV_OTP_ECHO === '1' ? { devOtp: code } : {}),
-    });
-  });
-
   app.post('/api/orders', (req: Request, res: Response) => {
     const caller = requireAuth(req, res, ['Administrateur', 'Employé commercial', 'Client']);
     if (!caller) return;
 
     const body = req.body && typeof req.body === 'object' ? req.body : {};
-    const otpInput = typeof body.otp === 'string' ? body.otp.trim() : '';
     const adresse = cleanText(body.adresse, 255);
     const mode = cleanText(body.mode, 80) || 'Livraison à domicile';
     const paymentMethod = cleanText(body.paymentMethod, 80) || 'Virement bancaire';
     const rawItems = Array.isArray(body.items) ? body.items : [];
-
-    if (!/^\d{6}$/.test(otpInput)) {
-      res.status(400).json({ ok: false, message: 'Code OTP à 6 chiffres requis.' });
-      return;
-    }
-
-    const key = `order:${caller.code.toUpperCase()}`;
-    const challenge = otpChallenges.get(key);
-    if (!challenge || Date.now() > challenge.expiresAt) {
-      otpChallenges.delete(key);
-      res.status(400).json({ ok: false, message: 'Code OTP expiré ou inexistant. Demandez un nouveau code.' });
-      return;
-    }
-    if (challenge.attempts >= MAX_OTP_ATTEMPTS) {
-      otpChallenges.delete(key);
-      res.status(429).json({ ok: false, message: 'Trop de tentatives OTP erronées. Demandez un nouveau code.' });
-      return;
-    }
-    if (!timingSafeEqualStr(hashOtp(otpInput, OTP_SALT), challenge.hash)) {
-      challenge.attempts += 1;
-      if (challenge.attempts >= MAX_OTP_ATTEMPTS) otpChallenges.delete(key);
-      res.status(400).json({ ok: false, message: 'Code OTP invalide.' });
-      return;
-    }
 
     if (adresse.length < 4) {
       res.status(400).json({ ok: false, message: 'Adresse de livraison invalide.' });
@@ -1387,8 +1335,6 @@ export function createNaftalApp(initialStore?: ServerStoreState): {
       clientLabel = requestedLabel;
     }
 
-    otpChallenges.delete(key);
-
     // Apply stock decrements atomically
     const nowTime = formatServerDateTime();
     for (const dec of decrements) {
@@ -1447,7 +1393,7 @@ export function createNaftalApp(initialStore?: ServerStoreState): {
 
     pushNotification({
       titre: `Nouvelle commande ${newId}`,
-      msg: `${clientLabel} a soumis une commande confirmée par OTP à valider.`,
+      msg: `${clientLabel} a soumis une nouvelle commande à valider.`,
       targetRoles: ['Administrateur', 'Employé commercial'],
     });
     pushNotification({
@@ -1457,7 +1403,7 @@ export function createNaftalApp(initialStore?: ServerStoreState): {
       targetClientCode: clientCode,
     });
 
-    pushAudit(caller, 'Création commande', newId, `Commande soumise par OTP (${computedTotal} DA).`);
+    pushAudit(caller, 'Création commande', newId, `Commande soumise (${computedTotal} DA).`);
     saveServerState(store);
 
     res.status(201).json({
@@ -2354,6 +2300,174 @@ export function createNaftalApp(initialStore?: ServerStoreState): {
     pushAudit(caller, 'Ajout annexe', nom, `${adresse} (${responsable}).`);
     saveServerState(store);
     res.status(201).json({ ok: true, state: buildScopedPortalState(store, caller) });
+  });
+
+  // Admin CRUD: Localités & Clients (المناطق والعملاء)
+  const ALLOWED_LOCALITE_TYPES = new Set(['PVA', 'GL', 'GD']);
+  app.post('/api/admin/localites', (req: Request, res: Response) => {
+    const caller = requireAuth(req, res, ['Administrateur']);
+    if (!caller) return;
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const code = cleanCode(body.code, 24);
+    const codeSecondary = cleanCode(body.codeSecondary, 24);
+    const nom = cleanText(body.nom, 180);
+    const type = cleanText(body.type, 10).toUpperCase();
+    if (code.length < 3 || nom.length < 2 || !ALLOWED_LOCALITE_TYPES.has(type)) {
+      res.status(400).json({ ok: false, message: 'Données de localité / client invalides (code, nom, type PVA/GL/GD).' });
+      return;
+    }
+    if (store.localites.some((l) => l.code.toUpperCase() === code)) {
+      res.status(409).json({ ok: false, message: `Le code client ${code} existe déjà.` });
+      return;
+    }
+    const id = `${type.toLowerCase()}-${Date.now()}`;
+    const entry = {
+      id,
+      code,
+      ...(codeSecondary ? { codeSecondary } : {}),
+      nom,
+      type: type as 'PVA' | 'GL' | 'GD',
+    };
+    store.localites.unshift(entry);
+    pushAudit(caller, 'Ajout localité / client', code, `${nom} (${type}).`);
+    saveServerState(store);
+    res.status(201).json({ ok: true, localite: entry, state: buildScopedPortalState(store, caller) });
+  });
+
+  app.patch('/api/admin/localites/:id', (req: Request, res: Response) => {
+    const caller = requireAuth(req, res, ['Administrateur']);
+    if (!caller) return;
+    const target = store.localites.find((l) => l.id === req.params.id);
+    if (!target) {
+      res.status(404).json({ ok: false, message: 'Localité / client introuvable.' });
+      return;
+    }
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const nextCode = body.code !== undefined ? cleanCode(body.code, 24) : target.code;
+    const nextSecondary =
+      body.codeSecondary !== undefined ? cleanCode(body.codeSecondary, 24) : target.codeSecondary || '';
+    const nextNom = body.nom !== undefined ? cleanText(body.nom, 180) : target.nom;
+    const nextType = body.type !== undefined ? cleanText(body.type, 10).toUpperCase() : target.type;
+    if (nextCode.length < 3 || nextNom.length < 2 || !ALLOWED_LOCALITE_TYPES.has(nextType)) {
+      res.status(400).json({ ok: false, message: 'Données de mise à jour invalides.' });
+      return;
+    }
+    if (
+      nextCode.toUpperCase() !== target.code.toUpperCase() &&
+      store.localites.some((l) => l.id !== target.id && l.code.toUpperCase() === nextCode)
+    ) {
+      res.status(409).json({ ok: false, message: `Le code client ${nextCode} est déjà utilisé.` });
+      return;
+    }
+    target.code = nextCode;
+    if (nextSecondary) target.codeSecondary = nextSecondary;
+    else delete target.codeSecondary;
+    target.nom = nextNom;
+    target.type = nextType as 'PVA' | 'GL' | 'GD';
+    pushAudit(caller, 'Modification localité / client', target.code, `${target.nom} (${target.type}).`);
+    saveServerState(store);
+    res.json({ ok: true, localite: target, state: buildScopedPortalState(store, caller) });
+  });
+
+  app.delete('/api/admin/localites/:id', (req: Request, res: Response) => {
+    const caller = requireAuth(req, res, ['Administrateur']);
+    if (!caller) return;
+    const idx = store.localites.findIndex((l) => l.id === req.params.id);
+    if (idx === -1) {
+      res.status(404).json({ ok: false, message: 'Localité / client introuvable.' });
+      return;
+    }
+    const [removed] = store.localites.splice(idx, 1);
+    pushAudit(caller, 'Suppression localité / client', removed.code, `${removed.nom} (${removed.type}).`);
+    saveServerState(store);
+    res.json({ ok: true, deletedId: removed.id, state: buildScopedPortalState(store, caller) });
+  });
+
+  // Admin CRUD: Stations-Services & Dépôts (المحطات والمستودعات)
+  const ALLOWED_DEPOT_REGIONS = new Set(['Mostaganem', 'Oran', 'SBA']);
+  app.post('/api/admin/depots', (req: Request, res: Response) => {
+    const caller = requireAuth(req, res, ['Administrateur']);
+    if (!caller) return;
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const code = cleanCode(body.code, 24);
+    const raisonSociale = cleanText(body.raisonSociale, 200);
+    const di = cleanText(body.di || '222', 16) || '222';
+    const secteur = cleanText(body.secteur || '25', 16) || '25';
+    const unite = cleanText(body.unite || '822', 16) || '822';
+    const region = cleanText(body.region, 40);
+    if (code.length < 3 || raisonSociale.length < 3 || !ALLOWED_DEPOT_REGIONS.has(region)) {
+      res.status(400).json({ ok: false, message: 'Données de station invalides (code, raison sociale, région).' });
+      return;
+    }
+    if (store.depots.some((d) => d.code.toUpperCase() === code)) {
+      res.status(409).json({ ok: false, message: `Le code station ${code} existe déjà.` });
+      return;
+    }
+    const entry = {
+      id: `d-${Date.now()}`,
+      code,
+      raisonSociale,
+      di,
+      secteur,
+      unite,
+      region: region as 'Mostaganem' | 'Oran' | 'SBA',
+    };
+    store.depots.unshift(entry);
+    pushAudit(caller, 'Ajout station / dépôt', code, `${raisonSociale} (${region}, unité ${unite}).`);
+    saveServerState(store);
+    res.status(201).json({ ok: true, depot: entry, state: buildScopedPortalState(store, caller) });
+  });
+
+  app.patch('/api/admin/depots/:id', (req: Request, res: Response) => {
+    const caller = requireAuth(req, res, ['Administrateur']);
+    if (!caller) return;
+    const target = store.depots.find((d) => d.id === req.params.id);
+    if (!target) {
+      res.status(404).json({ ok: false, message: 'Station / dépôt introuvable.' });
+      return;
+    }
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const nextCode = body.code !== undefined ? cleanCode(body.code, 24) : target.code;
+    const nextRaison =
+      body.raisonSociale !== undefined ? cleanText(body.raisonSociale, 200) : target.raisonSociale;
+    const nextDi = body.di !== undefined ? cleanText(body.di, 16) : target.di;
+    const nextSecteur = body.secteur !== undefined ? cleanText(body.secteur, 16) : target.secteur;
+    const nextUnite = body.unite !== undefined ? cleanText(body.unite, 16) : target.unite;
+    const nextRegion = body.region !== undefined ? cleanText(body.region, 40) : target.region;
+    if (nextCode.length < 3 || nextRaison.length < 3 || !ALLOWED_DEPOT_REGIONS.has(nextRegion)) {
+      res.status(400).json({ ok: false, message: 'Données de mise à jour invalides.' });
+      return;
+    }
+    if (
+      nextCode.toUpperCase() !== target.code.toUpperCase() &&
+      store.depots.some((d) => d.id !== target.id && d.code.toUpperCase() === nextCode)
+    ) {
+      res.status(409).json({ ok: false, message: `Le code station ${nextCode} est déjà utilisé.` });
+      return;
+    }
+    target.code = nextCode;
+    target.raisonSociale = nextRaison;
+    target.di = nextDi || '222';
+    target.secteur = nextSecteur || '25';
+    target.unite = nextUnite || '822';
+    target.region = nextRegion as 'Mostaganem' | 'Oran' | 'SBA';
+    pushAudit(caller, 'Modification station / dépôt', target.code, `${target.raisonSociale} (${target.region}).`);
+    saveServerState(store);
+    res.json({ ok: true, depot: target, state: buildScopedPortalState(store, caller) });
+  });
+
+  app.delete('/api/admin/depots/:id', (req: Request, res: Response) => {
+    const caller = requireAuth(req, res, ['Administrateur']);
+    if (!caller) return;
+    const idx = store.depots.findIndex((d) => d.id === req.params.id);
+    if (idx === -1) {
+      res.status(404).json({ ok: false, message: 'Station / dépôt introuvable.' });
+      return;
+    }
+    const [removed] = store.depots.splice(idx, 1);
+    pushAudit(caller, 'Suppression station / dépôt', removed.code, `${removed.raisonSociale} (${removed.region}).`);
+    saveServerState(store);
+    res.json({ ok: true, deletedId: removed.id, state: buildScopedPortalState(store, caller) });
   });
 
   app.patch('/api/admin/roles/:id/permission', (req: Request, res: Response) => {

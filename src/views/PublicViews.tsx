@@ -178,10 +178,10 @@ export const AccueilView: React.FC = () => {
     },
     {
       num: '03',
-      title: pick('Commande & validation OTP', 'إرسال الطلبية والتأكيد برمز OTP'),
+      title: pick('Commande directe', 'إرسال الطلبية مباشرة'),
       desc: pick(
-        'Consultez les tarifs officiels CDS 2278, composez votre panier et confirmez chaque commande par code OTP.',
-        'اطلع على الأسعار الرسمية CDS 2278، أضف منتجاتك وأكد كل طلبية برمز التحقق OTP عبر البريد الإلكتروني.'
+        'Consultez les tarifs officiels CDS 2278, composez votre panier et confirmez votre commande en un clic.',
+        'اطلع على الأسعار الرسمية CDS 2278، أضف منتجاتك وأكد طلبيتك مباشرة بكل سهولة.'
       ),
     },
   ];
@@ -245,8 +245,8 @@ export const AccueilView: React.FC = () => {
             </h1>
             <p className="font-body text-[15px] sm:text-[16px] leading-relaxed text-light-inverse-primary max-w-[52ch]">
               {pick(
-                'Consultez les tarifs officiels des lubrifiants, pneumatiques, GPL, batteries et liquides. Les clients professionnels commandent avec leur code délivré par l’annexe et valident chaque opération par OTP.',
-                'اطلع على الأسعار الرسمية للزيوت، الإطارات، قوارير الغاز، البطاريات والسوائل. يرسل الزبائن المهنيون طلبياتهم باستخدام الرمز المسلم من الملحقة مع التأكيد عبر رمز OTP.'
+                'Consultez les tarifs officiels des lubrifiants, pneumatiques, GPL, batteries et liquides. Les clients professionnels commandent directement avec leur code délivré par l’annexe.',
+                'اطلع على الأسعار الرسمية للزيوت، الإطارات، قوارير الغاز، البطاريات والسوائل. يرسل الزبائن المهنيون طلبياتهم مباشرة باستخدام الرمز المسلم من الملحقة.'
               )}
             </p>
 
@@ -340,14 +340,14 @@ export const AccueilView: React.FC = () => {
           </div>
 
           <div className="bg-light-surface-container-lowest p-5 sm:p-6">
-            <div className="font-headline text-[28px] sm:text-[32px] font-bold text-brand-navy leading-none">
-              OTP
+            <div className="font-headline text-[28px] sm:text-[32px] font-bold text-brand-navy tabular-nums leading-none">
+              24/7
             </div>
             <div className="font-label text-[13px] font-semibold text-light-on-surface mt-2">
-              {pick('Validation sécurisée', 'مصادقة آمنة')}
+              {pick('Commande directe', 'طلبيات مباشرة')}
             </div>
             <div className="font-body text-[12px] text-light-on-surface-variant mt-0.5">
-              {pick('Confirmation par e-mail', 'تأكيد عبر البريد الإلكتروني')}
+              {pick('Traitement rapide par l’annexe', 'معالجة سريعة من طرف الملحقة')}
             </div>
           </div>
 
@@ -1541,18 +1541,18 @@ export const PanierView: React.FC = () => {
     localites,
     updateCartQty,
     removeFromCart,
-    requestOrderOtp,
     submitOrder,
     go,
   } = useStore();
-  const { lang, pick, fmtDA, t } = useLanguage();
+  const { lang, pick, fmtDA } = useLanguage();
   const [mode, setMode] = useState('Livraison à domicile');
   const [paymentMethod, setPaymentMethod] = useState('Virement bancaire');
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
 
-  const checkoutSchema = useMemo<Record<'client' | 'email' | 'adresse', FieldSchema>>(
+  const checkoutSchema = useMemo<Record<'client' | 'adresse', FieldSchema>>(
     () => ({
       client: { rule: 'entityName', options: { label: pick('Client / Code client', 'الزبون / رمز الزبون') } },
-      email: { rule: 'email', options: { label: pick('E-mail OTP', 'البريد الإلكتروني لرمز التحقق') } },
       adresse: { rule: 'address', options: { label: pick('Adresse de livraison', 'عنوان التوصيل') } },
     }),
     [pick]
@@ -1561,7 +1561,6 @@ export const PanierView: React.FC = () => {
   const checkoutForm = useSmartForm(
     {
       client: user.authenticated && user.code ? `${user.name} (${user.code})` : '',
-      email: user.authenticated ? user.email || '' : '',
       adresse: user.authenticated ? user.adresse || 'Route de Mazagran, Mostaganem' : '',
     },
     checkoutSchema
@@ -1571,18 +1570,12 @@ export const PanierView: React.FC = () => {
     if (user.authenticated && user.code) {
       checkoutForm.resetForm({
         client: `${user.name} (${user.code})`,
-        email: user.email || '',
         adresse: user.adresse || 'Route de Mazagran, Mostaganem',
       });
     } else if (!user.authenticated) {
-      checkoutForm.resetForm({ client: '', email: '', adresse: '' });
+      checkoutForm.resetForm({ client: '', adresse: '' });
     }
-  }, [user.authenticated, user.code, user.name, user.email, user.adresse]);
-
-  const [otpStep, setOtpStep] = useState(false);
-  const [otpInput, setOtpInput] = useState('');
-  const [otpError, setOtpError] = useState('');
-  const [otpSubmitting, setOtpSubmitting] = useState(false);
+  }, [user.authenticated, user.code, user.name, user.adresse]);
 
   const rows = cart
     .map((item) => {
@@ -1593,50 +1586,25 @@ export const PanierView: React.FC = () => {
 
   const total = rows.reduce((s, r) => s + r.sub, 0);
 
-  const handleRequestOtp = async (e: React.FormEvent) => {
+  const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (otpSubmitting || !checkoutForm.validateAll()) return;
-    setOtpSubmitting(true);
-    try {
-      const res = await requestOrderOtp(checkoutForm.values.email);
-      if (!res.ok) {
-        setOtpError(res.error || pick('Envoi OTP impossible.', 'تعذر إرسال رمز OTP.'));
-        return;
-      }
-      setOtpInput('');
-      setOtpError('');
-      setOtpStep(true);
-    } finally {
-      setOtpSubmitting(false);
-    }
-  };
-
-  const handleVerifyOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (otpSubmitting) return;
-    const otpCheck = validateField('otp', otpInput, { label: pick('Code OTP', 'رمز التحقق OTP'), lang });
-    if (!otpCheck.valid) {
-      setOtpError(otpCheck.error || pick('Code OTP invalide.', 'رمز التحقق غير صالح.'));
-      return;
-    }
-    setOtpSubmitting(true);
+    if (submitting || !checkoutForm.validateAll()) return;
+    setSubmitting(true);
+    setSubmitError('');
     try {
       const res = await submitOrder({
         client: checkoutForm.values.client,
         mode,
         adresse: checkoutForm.values.adresse,
         paymentMethod,
-        otp: otpCheck.normalized,
       });
       if (!res.ok) {
-        setOtpError(res.error || t('cartOtpWrong'));
-        return;
+        setSubmitError(
+          res.error || pick('Impossible d’enregistrer la commande.', 'تعذر تسجيل الطلبية.')
+        );
       }
-      setOtpStep(false);
-      setOtpInput('');
-      setOtpError('');
     } finally {
-      setOtpSubmitting(false);
+      setSubmitting(false);
     }
   };
 
@@ -1820,8 +1788,8 @@ export const PanierView: React.FC = () => {
                 </h2>
                 <p className="text-[13px] text-light-on-surface-variant mt-1">
                   {pick(
-                    `Votre panier (${rows.length} article${rows.length > 1 ? 's' : ''}) est conservé. Connectez-vous avec votre compte client (Cod_clt) pour recevoir le code OTP.`,
-                    `سلتك (${rows.length} منتج) محفوظة. قم بتسجيل الدخول بحساب الزبون الخاص بك (Cod_clt) لاستلام رمز التحقق OTP.`
+                    `Votre panier (${rows.length} article${rows.length > 1 ? 's' : ''}) est conservé. Connectez-vous avec votre code client pour finaliser votre commande.`,
+                    `سلتك (${rows.length} منتج) محفوظة. قم بتسجيل الدخول برمز الزبون الخاص بك لإتمام طلبيتك.`
                   )}
                 </p>
               </div>
@@ -1835,14 +1803,14 @@ export const PanierView: React.FC = () => {
             </section>
           ) : (
             <form
-              onSubmit={handleRequestOtp}
+              onSubmit={handleSubmitOrder}
               noValidate
               className="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-4 sm:p-6 lg:p-8 flex flex-col gap-5"
             >
               <h2 className="font-headline text-[20px] font-semibold text-brand-navy">
                 {pick(
-                  'Informations de réception & confirmation OTP',
-                  'معلومات الاستلام وتأكيد رمز التحقق OTP'
+                  'Informations de livraison et de paiement',
+                  'معلومات التوصيل والدفع'
                 )}
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
@@ -1873,21 +1841,6 @@ export const PanierView: React.FC = () => {
                       ))}
                     </datalist>
                   )}
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label
-                    htmlFor="order-email"
-                    className="font-label text-[13px] font-semibold text-light-on-surface-variant"
-                  >
-                    {pick('E-mail pour confirmation OTP *', 'البريد الإلكتروني لتأكيد رمز التحقق *')}
-                  </label>
-                  <SmartInput
-                    id="order-email"
-                    type="email"
-                    maxLength={160}
-                    showSuccess
-                    {...checkoutForm.getFieldProps('email')}
-                  />
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <label
@@ -1957,108 +1910,24 @@ export const PanierView: React.FC = () => {
                   </select>
                 </div>
               </div>
+              {submitError && (
+                <p className="text-[13px] font-medium text-light-error">{submitError}</p>
+              )}
               <div className="pt-4 border-t border-light-outline-variant flex flex-wrap items-center justify-between gap-4">
                 <span className="font-headline text-[20px] font-semibold text-brand-navy tabular-nums">
                   {pick('Total', 'الإجمالي')} : {fmtDA(total)}
                 </span>
                 <button
                   type="submit"
-                  className="w-full sm:w-auto px-8 py-3 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-[14px] font-semibold hover:brightness-95 cursor-pointer transition"
+                  disabled={submitting}
+                  className="w-full sm:w-auto px-8 py-3 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-[14px] font-semibold hover:brightness-95 disabled:opacity-60 cursor-pointer transition"
                 >
-                  {pick('Envoyer le code OTP & commander', 'إرسال رمز OTP وتأكيد الطلبية')}
+                  {submitting
+                    ? pick('Envoi en cours...', 'جاري إرسال الطلبية...')
+                    : pick('Confirmer la commande', 'تأكيد الطلبية')}
                 </button>
               </div>
             </form>
-          )}
-
-          {otpStep && (
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-label={pick('Confirmation OTP par e-mail', 'تأكيد رمز التحقق عبر البريد الإلكتروني')}
-              className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
-            >
-              <form
-                onSubmit={handleVerifyOtp}
-                noValidate
-                className="max-w-md w-full rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col gap-4"
-              >
-                <div className="flex items-center gap-3">
-                  <span
-                    className="material-symbols-outlined text-[28px] text-brand-navy"
-                    aria-hidden="true"
-                  >
-                    mark_email_read
-                  </span>
-                  <div>
-                    <h3 className="font-headline text-[18px] font-bold text-brand-navy">
-                      {pick('Confirmation par e-mail (OTP)', 'التأكيد عبر البريد الإلكتروني (OTP)')}
-                    </h3>
-                    <p className="text-[12px] text-light-on-surface-variant">
-                      {pick('Code envoyé à', 'تم إرسال الرمز إلى')}{' '}
-                      <span dir="ltr" className="font-mono">{checkoutForm.values.email}</span>
-                    </p>
-                  </div>
-                </div>
-
-                <div className="p-3 rounded bg-light-surface-container-low border border-light-outline-variant text-[13px] flex flex-wrap items-center justify-between gap-2">
-                  <span>{t('cartOtpSentNotice')}</span>
-                  <button
-                    type="button"
-                    disabled={otpSubmitting}
-                    onClick={() => void requestOrderOtp(checkoutForm.values.email)}
-                    className="px-2.5 py-1 rounded border border-brand-navy text-brand-navy font-label text-[11px] font-semibold cursor-pointer"
-                  >
-                    {t('cartOtpResend')}
-                  </button>
-                </div>
-
-                <div className="flex flex-col gap-1">
-                  <label htmlFor="otp-code" className="font-label text-[12px] font-semibold">
-                    {pick('Saisissez le code à 6 chiffres', 'أدخل الرمز المكون من 6 أرقام')}
-                  </label>
-                  <input
-                    id="otp-code"
-                    type="text"
-                    inputMode="numeric"
-                    dir="ltr"
-                    maxLength={6}
-                    value={otpInput}
-                    onChange={(e) => {
-                      const clean = sanitizeByRule('otp', e.target.value).slice(0, 6);
-                      setOtpInput(clean);
-                      if (clean.length === 6) {
-                        setOtpError('');
-                      }
-                    }}
-                    placeholder={pick('Ex. 123456', 'مثال: 123456')}
-                    className={getValidationInputClass(
-                      'rounded bg-light-surface-container-low border border-light-outline-variant px-3 py-2.5 font-mono text-[16px] tracking-widest',
-                      Boolean(otpError),
-                      otpInput.length === 6 && !otpError
-                    )}
-                  />
-                  <FieldFeedback error={otpError || null} />
-                </div>
-
-                <div className="flex items-center justify-end gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setOtpStep(false)}
-                    className="px-4 py-2 rounded border border-light-outline-variant text-[13px] font-label font-semibold cursor-pointer"
-                  >
-                    {pick('Annuler', 'إلغاء')}
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={otpSubmitting}
-                    className="px-5 py-2 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-[13px] font-semibold hover:brightness-95 disabled:opacity-60 cursor-pointer"
-                  >
-                    {pick('Valider la commande', 'تأكيد الطلبية')}
-                  </button>
-                </div>
-              </form>
-            </div>
           )}
         </>
       )}
@@ -2075,9 +1944,12 @@ const ORDER_STEPS: Array<{ key: string; labelFr: string; labelAr: string }> = [
 ];
 
 export const SuiviCommandesView: React.FC = () => {
-  const { orders, user, selectedOrderId, go } = useStore();
+  const { orders, user, selectedOrderId, updateOrderStatus, go } = useStore();
   const { lang, pick, fmtDA } = useLanguage();
   const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('ALL');
+  const [refusingId, setRefusingId] = useState<string | null>(null);
+  const [refuseReason, setRefuseReason] = useState('');
   const [publicLookupOrder, setPublicLookupOrder] = useState<{
     id: string;
     date: string;
@@ -2087,6 +1959,9 @@ export const SuiviCommandesView: React.FC = () => {
     mode: string;
     itemsCount?: number;
   } | null>(null);
+
+  const staffMode = user.authenticated && isStaffRole(user.role);
+  const Shell = user.authenticated ? AppShell : PublicShell;
 
   const cleanCmdMatch = query.trim().match(/CMD-\d{4}-\d+/i);
   const extractedOrderId = cleanCmdMatch ? cleanCmdMatch[0].toUpperCase() : '';
@@ -2123,10 +1998,11 @@ export const SuiviCommandesView: React.FC = () => {
 
   const filtered = scopedOrders.filter(
     (o) =>
-      !query ||
-      o.id.toLowerCase().includes(query.toLowerCase()) ||
-      (extractedOrderId && o.id.toUpperCase() === extractedOrderId) ||
-      o.client.toLowerCase().includes(query.toLowerCase())
+      (statusFilter === 'ALL' || o.statut === statusFilter) &&
+      (!query ||
+        o.id.toLowerCase().includes(query.toLowerCase()) ||
+        (extractedOrderId && o.id.toUpperCase() === extractedOrderId) ||
+        o.client.toLowerCase().includes(query.toLowerCase()))
   );
 
   const stepIndex = (statut: string) => {
@@ -2135,15 +2011,50 @@ export const SuiviCommandesView: React.FC = () => {
     return idx === -1 ? 0 : idx;
   };
 
+  const statusChips: Array<[string, string]> = [
+    ['ALL', pick(`Toutes (${scopedOrders.length})`, `الكل (${scopedOrders.length})`)],
+    ['en_attente', pick('En attente', 'في الانتظار')],
+    ['acceptee', pick('Confirmée', 'مؤكدة')],
+    ['en_preparation', pick('En préparation', 'قيد التحضير')],
+    ['prete', pick('Prête', 'جاهزة')],
+    ['en_livraison', pick('En livraison', 'قيد التوصيل')],
+    ['livree', pick('Livrée', 'تم التسليم')],
+    ['refusee', pick('Refusée', 'مرفوضة')],
+  ];
+
+  const getNextStaffAction = (
+    statut: string
+  ): { next: 'acceptee' | 'en_preparation' | 'prete' | 'en_livraison' | 'livree'; label: string } | null => {
+    switch (statut) {
+      case 'en_attente':
+        return { next: 'acceptee', label: pick('Confirmer', 'تأكيد') };
+      case 'acceptee':
+        return { next: 'en_preparation', label: pick('Mettre en préparation', 'بدء التحضير') };
+      case 'en_preparation':
+        return { next: 'prete', label: pick('Marquer prête', 'جاهزة للشحن') };
+      case 'prete':
+        return { next: 'en_livraison', label: pick('Lancer livraison', 'إرسال للتوصيل') };
+      case 'en_livraison':
+        return { next: 'livree', label: pick('Marquer livrée', 'تأكيد التسليم') };
+      default:
+        return null;
+    }
+  };
+
   return (
-    <PublicShell>
+    <Shell>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0">
           <h1 className="font-headline text-2xl sm:text-[32px] font-bold text-brand-navy">
-            {pick('Suivi des commandes & Vérification QR', 'متابعة الطلبيات والتحقق عبر رمز QR')}
+            {pick('Suivi des commandes & Vérification QR', 'تتبع الطلبيات والتحقق عبر رمز QR')}
           </h1>
           <p className="font-body text-[13px] sm:text-[14px] text-light-on-surface-variant">
-            {!user.authenticated
+            {staffMode
+              ? pick(
+                  'Supervisez l’avancement des commandes, validez les étapes et accédez aux factures / bons de livraison.',
+                  'أشرف على تقدم الطلبيات، حدّث حالتها مباشرة واطلع على الفواتير ووصولات التسليم.'
+                )
+              : !user.authenticated
               ? pick(
                   'Saisissez un numéro exact de commande ou collez un code QR (ex. FAC-CMD-2026-0411).',
                   'أدخل رقم الطلبية بدقة أو الصق رمز QR (مثال: FAC-CMD-2026-0411).'
@@ -2154,16 +2065,50 @@ export const SuiviCommandesView: React.FC = () => {
                 )}
           </p>
         </div>
-        {user.role !== 'Livreur' && (
+        {staffMode ? (
           <button
             type="button"
-            onClick={() => go('catalogue')}
-            className="w-full sm:w-auto px-5 py-2.5 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-[13px] font-semibold hover:brightness-95 cursor-pointer"
+            onClick={() => go('commandes')}
+            className="w-full sm:w-auto px-5 py-2.5 rounded-lg bg-brand-navy text-light-on-primary font-label text-[13px] font-semibold hover:bg-light-primary cursor-pointer transition-colors"
           >
-            {pick('+ Passer une commande', '+ تقديم طلبية جديدة')}
+            {pick('Gestion des commandes', 'إدارة الطلبيات')}
           </button>
+        ) : (
+          user.role !== 'Livreur' && (
+            <button
+              type="button"
+              onClick={() => go('catalogue')}
+              className="w-full sm:w-auto px-5 py-2.5 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-[13px] font-semibold hover:brightness-95 cursor-pointer"
+            >
+              {pick('+ Passer une commande', '+ تقديم طلبية جديدة')}
+            </button>
+          )
         )}
       </div>
+
+      {user.authenticated && (
+        <div className="flex flex-wrap gap-2">
+          {statusChips.map(([val, label]) => {
+            const count = val === 'ALL' ? scopedOrders.length : scopedOrders.filter((o) => o.statut === val).length;
+            if (val !== 'ALL' && count === 0) return null;
+            const active = statusFilter === val;
+            return (
+              <button
+                key={val}
+                type="button"
+                onClick={() => setStatusFilter(val)}
+                className={`px-3.5 py-1.5 rounded-md font-label text-[12px] font-semibold border cursor-pointer transition-colors tabular-nums ${
+                  active
+                    ? 'bg-brand-navy text-light-on-primary border-brand-navy'
+                    : 'bg-light-surface-container-lowest text-light-on-surface border-light-outline-variant hover:border-brand-navy'
+                }`}
+              >
+                {val === 'ALL' ? label : `${label} (${count})`}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       <div className="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-3 sm:p-4 flex items-center gap-2 sm:gap-3">
         <span
@@ -2232,7 +2177,7 @@ export const SuiviCommandesView: React.FC = () => {
                     'Connectez-vous ou saisissez votre numéro de commande exact pour suivre une livraison.',
                     'سجّل الدخول أو أدخل رقم الطلبية بدقة لمتابعة عملية التوصيل.'
                   )
-                : pick('Aucune commande trouvée pour ce compte.', 'لا توجد أي طلبية مسجلة لهذا الحساب.')}
+                : pick('Aucune commande trouvée pour ce filtre.', 'لا توجد أي طلبية مطابقة لهذا الفلتر.')}
             </p>
             {!user.authenticated && (
               <button
@@ -2247,6 +2192,9 @@ export const SuiviCommandesView: React.FC = () => {
         ) : (
           filtered.map((o) => {
             const activeStep = stepIndex(o.statut);
+            const nextAction = staffMode ? getNextStaffAction(o.statut) : null;
+            const canRefuse =
+              staffMode && ['en_attente', 'acceptee', 'en_preparation'].includes(o.statut);
             return (
               <article
                 key={o.id}
@@ -2271,13 +2219,24 @@ export const SuiviCommandesView: React.FC = () => {
                     <div className="font-mono text-[18px] font-bold text-brand-navy tabular-nums">
                       {fmtDA(o.total)}
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => go('facture', { orderId: o.id })}
-                      className="mt-1 font-label text-[12px] font-semibold text-brand-navy hover:underline cursor-pointer"
-                    >
-                      {pick('Voir facture & Code QR', 'عرض الفاتورة ورمز QR')}
-                    </button>
+                    <div className="mt-1 flex flex-wrap sm:justify-end gap-3">
+                      {staffMode && (
+                        <button
+                          type="button"
+                          onClick={() => go('commande-detail', { orderId: o.id })}
+                          className="font-label text-[12px] font-semibold text-brand-navy hover:underline cursor-pointer"
+                        >
+                          {pick('Détails & gestion', 'التفاصيل والإدارة')}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => go('facture', { orderId: o.id })}
+                        className="font-label text-[12px] font-semibold text-brand-navy hover:underline cursor-pointer"
+                      >
+                        {pick('Voir facture & Code QR', 'عرض الفاتورة ورمز QR')}
+                      </button>
+                    </div>
                   </div>
                 </div>
 
@@ -2311,19 +2270,79 @@ export const SuiviCommandesView: React.FC = () => {
                   </div>
                 )}
 
-                <div className="text-[12px] text-light-on-surface-variant border-t border-light-outline-variant pt-3 flex flex-wrap gap-x-4 gap-y-1">
-                  {o.items.map((it, idx) => (
-                    <span key={`${it.nom}-${idx}`}>
-                      <span dir="ltr" className="font-mono">{it.qty}×</span> {it.nom}
-                    </span>
-                  ))}
+                <div className="text-[12px] text-light-on-surface-variant border-t border-light-outline-variant pt-3 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap gap-x-4 gap-y-1">
+                    {o.items.map((it, idx) => (
+                      <span key={`${it.nom}-${idx}`}>
+                        <span dir="ltr" className="font-mono">{it.qty}×</span> {it.nom}
+                      </span>
+                    ))}
+                  </div>
+
+                  {staffMode && (nextAction || canRefuse) && (
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      {nextAction && (
+                        <button
+                          type="button"
+                          onClick={() => updateOrderStatus(o.id, nextAction.next)}
+                          className="px-3.5 py-1.5 rounded-md bg-brand-navy text-light-on-primary font-label text-[12px] font-semibold hover:bg-light-primary whitespace-nowrap cursor-pointer transition-colors"
+                        >
+                          {nextAction.label}
+                        </button>
+                      )}
+                      {canRefuse && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRefusingId(refusingId === o.id ? null : o.id);
+                            setRefuseReason('');
+                          }}
+                          className="px-3 py-1.5 rounded-md border border-light-error text-light-error font-label text-[12px] font-semibold hover:bg-light-error hover:text-white whitespace-nowrap cursor-pointer transition-colors"
+                        >
+                          {pick('Refuser', 'رفض')}
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
+
+                {staffMode && refusingId === o.id && (
+                  <div className="p-3.5 rounded-lg bg-light-surface-container-low border border-light-outline-variant flex flex-col sm:flex-row gap-2.5">
+                    <input
+                      type="text"
+                      value={refuseReason}
+                      onChange={(e) => setRefuseReason(e.target.value)}
+                      placeholder={pick('Motif du refus (optionnel)...', 'سبب الرفض (اختياري)...')}
+                      className="flex-1 min-w-0 rounded bg-light-surface-container-lowest border border-light-outline-variant px-3 py-2 text-[13px]"
+                    />
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await updateOrderStatus(o.id, 'refusee', refuseReason.trim() || undefined);
+                          setRefusingId(null);
+                          setRefuseReason('');
+                        }}
+                        className="px-4 py-2 rounded bg-light-error text-white font-label text-[12px] font-semibold cursor-pointer"
+                      >
+                        {pick('Confirmer le refus', 'تأكيد الرفض')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setRefusingId(null)}
+                        className="px-3 py-2 rounded border border-light-outline-variant font-label text-[12px] font-semibold cursor-pointer"
+                      >
+                        {pick('Annuler', 'إلغاء')}
+                      </button>
+                    </div>
+                  </div>
+                )}
               </article>
             );
           })
         )}
       </div>
-    </PublicShell>
+    </Shell>
   );
 };
 

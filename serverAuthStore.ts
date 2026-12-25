@@ -11,6 +11,8 @@ import {
   CategoryInfo,
   Claim,
   Delivery,
+  DepotStation,
+  LocaliteClient,
   NotificationItem,
   Order,
   OrderStatus,
@@ -62,6 +64,8 @@ export interface ServerStoreState {
   categories: CategoryInfo[];
   roles: RoleConfig[];
   annexes: AnnexeInfo[];
+  localites: LocaliteClient[];
+  depots: DepotStation[];
 }
 
 export interface OtpChallenge {
@@ -160,6 +164,8 @@ export function createInitialServerState(): ServerStoreState {
     categories: structuredClone(INITIAL_STATE.categories),
     roles: structuredClone(INITIAL_STATE.roles),
     annexes: structuredClone(INITIAL_STATE.annexes),
+    localites: structuredClone(REAL_LOCALITES),
+    depots: structuredClone(REAL_DEPOTS),
   };
 }
 
@@ -194,6 +200,14 @@ export function loadOrInitServerState(): ServerStoreState {
             ...p,
             clientCode: p.clientCode || extractClientCodeFromLabel(p.client),
           })),
+          localites:
+            Array.isArray(parsed.localites) && parsed.localites.length > 0
+              ? parsed.localites
+              : base.localites,
+          depots:
+            Array.isArray(parsed.depots) && parsed.depots.length > 0
+              ? parsed.depots
+              : base.depots,
         };
       }
     }
@@ -265,6 +279,12 @@ export function buildScopedPortalState(
     categories: store.categories,
     roles: store.roles,
     annexes: store.annexes,
+    localites:
+      role === 'Administrateur' || role === 'Employé commercial' || role === 'Client'
+        ? store.localites
+        : [],
+    depots:
+      role === 'Administrateur' || role === 'Employé commercial' ? store.depots : [],
   };
 }
 
@@ -278,8 +298,8 @@ export function buildPublicBootstrap(store: ServerStoreState) {
       // Mask full internal client code on public catalog page while keeping display label clean
       client: r.client.replace(/\s*\([A-Za-z0-9_-]+\)\s*$/, ''),
     })),
-    localitesCount: REAL_LOCALITES.length,
-    depotsCount: REAL_DEPOTS.length,
+    localitesCount: store.localites.length,
+    depotsCount: store.depots.length,
   };
 }
 

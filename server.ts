@@ -871,8 +871,30 @@ export function createNaftalApp(initialStore?: ServerStoreState): {
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const identifier = typeof body.identifier === 'string' ? body.identifier.trim() : '';
     const password = typeof body.password === 'string' ? body.password : '';
+    const rawMode = typeof body.loginMode === 'string' ? body.loginMode.trim().toLowerCase() : '';
+    const validModes = new Set(['client', 'employe', 'directeur']);
+    if (rawMode && !validModes.has(rawMode)) {
+      res.status(400).json({ ok: false, message: 'Type de compte invalide.' });
+      return;
+    }
     if (!identifier || !password) {
       res.status(400).json({ ok: false, message: 'Identifiant et mot de passe requis.' });
+      return;
+    }
+
+    const isEmailInput = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
+    if (rawMode === 'client' && identifier.includes('@')) {
+      res.status(400).json({
+        ok: false,
+        message: 'Veuillez saisir votre code client (sans @).',
+      });
+      return;
+    }
+    if ((rawMode === 'employe' || rawMode === 'directeur') && !isEmailInput) {
+      res.status(400).json({
+        ok: false,
+        message: 'Veuillez saisir votre adresse e-mail professionnelle.',
+      });
       return;
     }
 
@@ -922,6 +944,50 @@ export function createNaftalApp(initialStore?: ServerStoreState): {
       }
       loginFailures.set(failKey, current);
       res.status(401).json({ ok: false, message: 'Identifiant ou mot de passe incorrect.' });
+      return;
+    }
+
+    // Enforce strict authentication method per role after verifying password
+    const matchedByEmail = found.email.toLowerCase() === idLower;
+    if (found.role === 'Client') {
+      if (matchedByEmail) {
+        res.status(400).json({
+          ok: false,
+          message: 'Les clients doivent se connecter avec leur code client remis par l’annexe Naftal.',
+        });
+        return;
+      }
+    } else if (!matchedByEmail) {
+      res.status(400).json({
+        ok: false,
+        message: 'Le directeur et les employés doivent se connecter avec leur adresse e-mail.',
+      });
+      return;
+    }
+
+    if (rawMode === 'directeur' && found.role !== 'Administrateur') {
+      res.status(403).json({
+        ok: false,
+        message: 'Ce compte ne correspond pas à l’espace Directeur.',
+      });
+      return;
+    }
+    if (
+      rawMode === 'employe' &&
+      found.role !== 'Employé commercial' &&
+      found.role !== 'Livreur'
+    ) {
+      res.status(403).json({
+        ok: false,
+        message: 'Ce compte ne correspond pas à l’espace Employé.',
+      });
+      return;
+    }
+    if (rawMode === 'client' && found.role !== 'Client') {
+      res.status(403).json({
+        ok: false,
+        message: 'Ce compte ne correspond pas à l’espace Client.',
+      });
       return;
     }
 

@@ -197,7 +197,7 @@ export const TRANSLATIONS = {
   heroOrderBtn: { fr: 'Commander un produit', ar: 'طلب منتج' },
   heroTrackBtn: { fr: 'Suivre ma commande', ar: 'تتبع طلبيتي' },
   heroLocalitesBtn: { fr: '50 Localités PVA/GL/GD', ar: '50 نقطة بيع PVA/GL/GD' },
-  heroDepotsBtn: { fr: '47 Stations S/S GD', ar: '47 محطة S/S GD' },
+  heroDepotsBtn: { fr: '41 Stations S/S GD', ar: '41 محطة S/S GD' },
   heroLogoAlt: { fr: 'Emblème officiel NAFTAL SERVICE', ar: 'الشعار الرسمي لنفطال سيرفيس' },
   homeCatsTitle: { fr: 'Catégories NAFTAL (CDS 2278)', ar: 'فئات منتجات نفطال (CDS 2278)' },
   homeCatsCount: { fr: '{n} catégories disponibles', ar: '{n} فئات متوفرة' },
@@ -621,10 +621,10 @@ export const TRANSLATIONS = {
   },
   locOrderWithBtn: { fr: 'Commander avec ce compte', ar: 'الطلب بهذا الحساب' },
 
-  depTitle: { fr: 'Réseau des 47 Stations S/S GD & Dépôts', ar: 'شبكة 47 محطة خدمات S/S GD والمستودعات' },
+  depTitle: { fr: 'Réseau des 41 Stations S/S GD & Dépôts', ar: 'شبكة 41 محطة خدمات S/S GD والمستودعات' },
   depSubtitle: {
-    fr: 'Stations Services Gestion Directe rattachées à la District Commerciale 222 (Secteur 25) — Unités 822 Mostaganem/SBA, 831 Oran, 802 Relizane, 820 Alger.',
-    ar: 'محطات الخدمات بالتسيير المباشر التابعة للمقاطعة التجارية 222 (القطاع 25) — وحدات 822 مستغانم/سيدي بلعباس، 831 وهران، 802 غليزان، 820 الجزائر.',
+    fr: 'Stations Services Gestion Directe rattachées à la District Commerciale 222 (Secteur 25) — Unités 822 Mostaganem/SBA, 831 Oran.',
+    ar: 'محطات الخدمات بالتسيير المباشر التابعة للمقاطعة التجارية 222 (القطاع 25) — وحدات 822 مستغانم/سيدي بلعباس، 831 وهران.',
   },
 
   schemaTitle: { fr: 'Architecture Fonctionnelle & Base MySQL NAFTAL SERVICE', ar: 'الهيكلة الوظيفية وبنية قاعدة البيانات — نفطال سيرفيس' },

@@ -1184,7 +1184,7 @@ export const AnnexesView: React.FC = () => {
     }
   };
 
-  const regionCounts = ['Mostaganem', 'Oran', 'SBA', 'Relizane', 'Alger'].map((reg) => ({
+  const regionCounts = ['Mostaganem', 'Oran', 'SBA'].map((reg) => ({
     reg,
     count: depots.filter((d) => d.region === reg).length,
   }));
@@ -1212,7 +1212,7 @@ export const AnnexesView: React.FC = () => {
         </button>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {regionCounts.map((rc) => (
           <article
             key={rc.reg}

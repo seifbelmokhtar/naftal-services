@@ -84,29 +84,62 @@ try {
   });
 
   const tokens = {};
-  await check('All 7 canonical roles authenticate from a .vercel.app origin', async () => {
+  await check('All 7 canonical roles authenticate with strict method & mode checks', async () => {
+    const originHeaders = {
+      Origin: 'https://naftal-service.vercel.app',
+      'X-Forwarded-Host': 'naftal-service.vercel.app',
+    };
     const creds = [
-      ['ADM-2278', 'Naftal@2026', 'Administrateur'],
-      ['EMP-2278', 'Naftal@2026', 'Employé commercial'],
-      ['LIV-01', 'Naftal@2026', 'Livreur'],
-      ['N7619', 'Naftal@2026', 'Client'],
-      ['C3454', 'Naftal@2026', 'Client'],
-      ['R2736', 'Naftal@2026', 'Client'],
-      ['R3121', 'Naftal@2026', 'Client'],
+      ['ADM-2278', 'k.benali@naftal-service.dz', 'directeur', 'Naftal@2026', 'Administrateur'],
+      ['EMP-2278', 'n.mansouri@naftal-service.dz', 'employe', 'Naftal@2026', 'Employé commercial'],
+      ['LIV-01', 'y.boudjemaa@naftal-service.dz', 'employe', 'Naftal@2026', 'Livreur'],
+      ['N7619', 'N7619', 'client', 'Naftal@2026', 'Client'],
+      ['C3454', 'C3454', 'client', 'Naftal@2026', 'Client'],
+      ['R2736', 'R2736', 'client', 'Naftal@2026', 'Client'],
+      ['R3121', 'R3121', 'client', 'Naftal@2026', 'Client'],
     ];
-    for (const [identifier, password, expectedRole] of creds) {
+    for (const [key, identifier, loginMode, password, expectedRole] of creds) {
       const r = await reqJson('POST', '/api/auth/login', {
-        headers: {
-          Origin: 'https://naftal-service.vercel.app',
-          'X-Forwarded-Host': 'naftal-service.vercel.app',
-        },
-        body: { identifier, password },
+        headers: originHeaders,
+        body: { identifier, loginMode, password },
       });
-      assert.equal(r.status, 200, `Login failed for ${identifier}`);
+      assert.equal(r.status, 200, `Login failed for ${key} (${identifier})`);
       assert.equal(r.data.user.role, expectedRole);
       assert.ok(!r.raw.includes('passwordHash'));
-      tokens[identifier] = r.data.token;
+      tokens[key] = r.data.token;
     }
+
+    // Directeur & Employé cannot log in with account codes (even if loginMode omitted)
+    assert.equal(
+      (await reqJson('POST', '/api/auth/login', { headers: originHeaders, body: { identifier: 'ADM-2278', loginMode: 'directeur', password: 'Naftal@2026' } })).status,
+      400
+    );
+    assert.equal(
+      (await reqJson('POST', '/api/auth/login', { headers: originHeaders, body: { identifier: 'ADM-2278', password: 'Naftal@2026' } })).status,
+      400
+    );
+    assert.equal(
+      (await reqJson('POST', '/api/auth/login', { headers: originHeaders, body: { identifier: 'EMP-2278', loginMode: 'employe', password: 'Naftal@2026' } })).status,
+      400
+    );
+    // Client cannot log in with email
+    assert.equal(
+      (await reqJson('POST', '/api/auth/login', { headers: originHeaders, body: { identifier: 'n7619@pva-naftal.dz', loginMode: 'client', password: 'Naftal@2026' } })).status,
+      400
+    );
+    assert.equal(
+      (await reqJson('POST', '/api/auth/login', { headers: originHeaders, body: { identifier: 'n7619@pva-naftal.dz', password: 'Naftal@2026' } })).status,
+      400
+    );
+    // Cross-mode mismatch rejected
+    assert.equal(
+      (await reqJson('POST', '/api/auth/login', { headers: originHeaders, body: { identifier: 'n.mansouri@naftal-service.dz', loginMode: 'directeur', password: 'Naftal@2026' } })).status,
+      403
+    );
+    assert.equal(
+      (await reqJson('POST', '/api/auth/login', { headers: originHeaders, body: { identifier: 'k.benali@naftal-service.dz', loginMode: 'employe', password: 'Naftal@2026' } })).status,
+      403
+    );
   });
 
   await check('Client IDOR isolation blocks cross-account invoices', async () => {

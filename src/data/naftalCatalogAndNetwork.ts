@@ -1,5 +1,5 @@
 import { DepotStation, LocaliteClient, Product } from '../types';
-import { getCategoryImage } from './productImages';
+import { resolveProductImage } from './productImages';
 
 export const REAL_LOCALITES: LocaliteClient[] = [
   // PVA (33 Points de Vente Agréés)
@@ -73,16 +73,10 @@ export const REAL_DEPOTS: DepotStation[] = [
   { id: 'd-11', code: 'R2228', raisonSociale: 'S/S GD R2228 SIDI BEL ABBES', di: '222', secteur: '25', unite: '822', region: 'SBA' },
   { id: 'd-12', code: 'R2229', raisonSociale: 'S/S GD R2229 SIDI YACOUB NORD AUTOROUTIERE', di: '222', secteur: '25', unite: '822', region: 'SBA' },
   { id: 'd-13', code: 'R2230', raisonSociale: 'S/S GD R2230 SIDI YACOUB SUD AUTOROUTIERE', di: '222', secteur: '25', unite: '822', region: 'SBA' },
-  { id: 'd-14', code: 'R2931', raisonSociale: 'S/S AUTOROUTIERE GD R2931 BABA ALI NORD', di: '222', secteur: '25', unite: '820', region: 'Alger' },
-  { id: 'd-15', code: 'R2932', raisonSociale: 'S/S AUTOROUTIERE GD R2932 BABA ALI SUD', di: '222', secteur: '25', unite: '820', region: 'Alger' },
   { id: 'd-16', code: 'R2231', raisonSociale: 'S/S GD R2231 TESSALA NORD AUTOROUTIERE', di: '222', secteur: '25', unite: '822', region: 'SBA' },
   { id: 'd-17', code: 'R2232', raisonSociale: 'S/S GD R2232 TESSALA SUD AUTOROUTIERE', di: '222', secteur: '25', unite: '822', region: 'SBA' },
   { id: 'd-18', code: 'R3122', raisonSociale: 'S/S GD R3122 EL HASSI', di: '222', secteur: '25', unite: '831', region: 'Oran' },
   { id: 'd-19', code: 'R3136', raisonSociale: 'S/S GD R3136 MERS EL KEBIR', di: '222', secteur: '25', unite: '831', region: 'Oran' },
-  { id: 'd-20', code: 'R4828', raisonSociale: 'S/S GD R4828 YELLEL SUD AUTOROUTIERE', di: '222', secteur: '25', unite: '802', region: 'Relizane' },
-  { id: 'd-21', code: 'R4827', raisonSociale: 'S/S GD R4827 YELLEL NORD AUTOROUTIERE', di: '222', secteur: '25', unite: '802', region: 'Relizane' },
-  { id: 'd-22', code: 'R4829', raisonSociale: "S/S GD R4829 EL H'MADNA NORD AUTOROUTIERE", di: '222', secteur: '25', unite: '802', region: 'Relizane' },
-  { id: 'd-23', code: 'R4830', raisonSociale: "S/S GD R4830 EL H'MADNA SUD AUTOROUTIERE", di: '222', secteur: '25', unite: '802', region: 'Relizane' },
   { id: 'd-24', code: 'R2233', raisonSociale: 'S/S GD R2233 SIDI LAHCEN', di: '222', secteur: '25', unite: '822', region: 'SBA' },
   { id: 'd-25', code: 'R2735', raisonSociale: 'S/S GD R2735 BOUGUIRAT', di: '222', secteur: '25', unite: '822', region: 'Mostaganem' },
   { id: 'd-26', code: 'R3128', raisonSociale: 'S/S GD R3128 BOUTLELIS', di: '222', secteur: '25', unite: '831', region: 'Oran' },
@@ -215,7 +209,7 @@ const RAW_PRODUCTS: RawProductSeed[] = [
   [307, '165/65 R 13 77 T', 'PNE-16565-13', 'Pneumatiques', 'Tourisme R13', 7400, 'Unité', 22, 22, 'tire_repair', 'Pneumatique tourisme 165/65 R13 77T.'],
   [308, '175/65 R 14 C 90/88 T', 'PNE-17565-14C', 'Pneumatiques', 'Utilitaire', 11800, 'Unité', 26, 26, 'tire_repair', 'Pneumatique utilitaire léger renforcé C 14 pouces.'],
   [309, '265/70 R16 112 H/T ROUTE', 'PNE-26570-16', 'Pneumatiques', '4x4 / SUV', 22400, 'Unité', 12, 12, 'tire_repair', 'Pneumatique route 4x4 265/70 R16 112 H/T.'],
-  [310, '255/70 R18 111T FR CCLX2', 'PNE-CCLX2-2557018', 'Pneumatiques', '4x4 / SUV', 26900, 'Unité', 8, 8, 'tire_repair', 'Continental CrossContact LX2 255/70 R18 111T.'],
+  [310, '255/70 R16 111T FR CCLX2', 'PNE-CCLX2-2557016', 'Pneumatiques', '4x4 / SUV', 26900, 'Unité', 8, 8, 'tire_repair', 'Continental CrossContact LX2 255/70 R16 111T.'],
   [311, '195/75 R16C 107/105R VANC100', 'PNE-VANC100-195', 'Pneumatiques', 'Utilitaire', 16400, 'Unité', 22, 22, 'tire_repair', 'Continental ContiVanContact 100 pour fourgons.'],
   [312, '185/75 R16C 104/102R VC U', 'PNE-VCU-1857516C', 'Pneumatiques', 'Utilitaire', 15400, 'Unité', 20, 20, 'tire_repair', 'Pneumatique utilitaire 185/75 R16C 104/102R.'],
   [313, '225/75 R16C 121/120R V-L3', 'PNE-VL3-2257516C', 'Pneumatiques', 'Utilitaire', 18200, 'Unité', 16, 16, 'tire_repair', 'Pneumatique grand fourgon 225/75 R16C 121/120R.'],
@@ -224,7 +218,7 @@ const RAW_PRODUCTS: RawProductSeed[] = [
   [316, '195 R14C 106/104 R', 'PNE-195-14C', 'Pneumatiques', 'Utilitaire', 13600, 'Unité', 22, 22, 'tire_repair', 'Pneumatique utilitaire 195 R14C 106/104R.'],
   [317, '7.00-12 134 A5 PR14', 'PNE-MAN-70012', 'Pneumatiques', 'Manutention', 19500, 'Unité', 10, 10, 'tire_repair', 'Pneumatique industriel chariot élévateur 7.00-12 14PR.'],
   [318, '325/95 R 24 (12.00 R 24) 162/160 K TT HSCI M+S MIXTE', 'PNE-PL-3259524', 'Pneumatiques', 'Poids Lourd', 68500, 'Unité', 12, 12, 'tire_repair', 'Pneumatique poids lourd chantier mixte 12.00 R24.'],
-  [319, '315/80 R 22.5 TL 156/150 L (154M) M+S TT -S90 STIR', 'PNE-PL-3158022', 'Pneumatiques', 'Poids Lourd', 59000, 'Unité', 16, 16, 'tire_repair', 'Pneumatique directeur poids lourd 315/80 R22.5.'],
+  [319, '315/80 R 22.5 TL 156/150 L (154M) M+S IT-S90 STIR', 'PNE-PL-3158022', 'Pneumatiques', 'Poids Lourd', 59000, 'Unité', 16, 16, 'tire_repair', 'Pneumatique directeur poids lourd 315/80 R22.5 IT-S90 STIR.'],
   [320, '6.00-9 12PR 121A5 TT IC 40', 'PNE-MAN-6009', 'Pneumatiques', 'Manutention', 14800, 'Unité', 14, 14, 'tire_repair', 'Pneumatique manutention 6.00-9 12PR IC 40.'],
   [321, 'FLAP B 100-9 (6.00-9)', 'PNE-FLAP-6009', 'Pneumatiques', 'Manutention', 1450, 'Unité', 45, 45, 'tire_repair', 'Flap de protection jante pour pneu 6.00-9.'],
   [322, 'LAVE GLACE 2L', 'LIQ-LG-2L', 'Liquides', 'Entretien', 320, 'Bidon 2L', 140, 140, 'water_drop', 'Liquide lave-glace parfumé prêt à l’emploi 2L.'],
@@ -270,7 +264,7 @@ export const FULL_CDS2278_PRODUCTS: Product[] = RAW_PRODUCTS.map(
     stock,
     stockComptable,
     icon,
-    image: getCategoryImage(cat),
+    image: resolveProductImage({ cat, sub, nom, ref }),
     desc,
   })
 );

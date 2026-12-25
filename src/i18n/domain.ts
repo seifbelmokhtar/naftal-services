@@ -112,8 +112,6 @@ const REGION_AR: Record<string, string> = {
   Mostaganem: 'مستغانم',
   Oran: 'وهران',
   SBA: 'سيدي بلعباس',
-  Relizane: 'غليزان',
-  Alger: 'الجزائر العاصمة',
 };
 
 const LOCALITE_TYPE_AR: Record<string, string> = {

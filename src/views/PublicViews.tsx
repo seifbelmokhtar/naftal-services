@@ -27,6 +27,74 @@ import {
 import { FieldSchema, useSmartForm } from '../hooks/useSmartForm';
 import { sanitizeByRule, validateField } from '../utils/validation';
 import { filterOrdersForUser, isStaffRole } from '../utils/rbac';
+import { LoginMode } from '../types';
+
+const getPresetLoginMode = (roleBadge: string): LoginMode => {
+  const lower = roleBadge.toLowerCase();
+  if (lower.includes('administrateur') || lower.includes('directeur')) return 'directeur';
+  if (lower.includes('employ') || lower.includes('livreur') || lower.includes('agent')) return 'employe';
+  return 'client';
+};
+
+const LoginModeToggle: React.FC<{
+  value: LoginMode;
+  onChange: (mode: LoginMode) => void;
+  variant: 'navy' | 'light';
+  fullWidth?: boolean;
+}> = ({ value, onChange, variant, fullWidth = false }) => {
+  const { pick } = useLanguage();
+  const options: Array<{ mode: LoginMode; label: string; icon: string }> = [
+    { mode: 'client', label: pick('Client', 'زبون'), icon: 'person' },
+    { mode: 'employe', label: pick('Employé', 'موظف'), icon: 'badge' },
+    { mode: 'directeur', label: pick('Directeur', 'مدير'), icon: 'admin_panel_settings' },
+  ];
+
+  return (
+    <div
+      role="group"
+      aria-label={pick('Choisir votre profil de connexion', 'اختر صفتك لتسجيل الدخول')}
+      className={`${
+        fullWidth ? 'grid grid-cols-3 w-full' : 'inline-flex items-center'
+      } rounded-lg overflow-hidden border text-[12px] sm:text-[13px] font-label font-semibold ${
+        variant === 'navy'
+          ? 'border-light-on-primary-container bg-brand-navy/60'
+          : 'border-light-outline-variant bg-light-surface-container-low'
+      }`}
+    >
+      {options.map((opt, idx) => {
+        const active = value === opt.mode;
+        return (
+          <button
+            key={opt.mode}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onChange(opt.mode)}
+            className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 cursor-pointer transition-colors whitespace-nowrap ${
+              idx > 0
+                ? variant === 'navy'
+                  ? 'border-s border-light-on-primary-container/60'
+                  : 'border-s border-light-outline-variant'
+                : ''
+            } ${
+              active
+                ? variant === 'navy'
+                  ? 'bg-brand-gold text-light-on-secondary-container'
+                  : 'bg-brand-navy text-light-on-primary'
+                : variant === 'navy'
+                ? 'text-light-on-primary hover:bg-light-primary'
+                : 'text-brand-navy hover:bg-light-surface-container'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+              {opt.icon}
+            </span>
+            <span>{opt.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+};
 
 const CATEGORY_CARDS = [
   {
@@ -102,11 +170,21 @@ export const AccueilView: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => go('connexion')}
+                onClick={() => navigateToLoginWithCode('', 'client')}
                 className="w-full sm:w-auto px-6 py-3 rounded border border-light-on-primary-container text-light-on-primary font-label text-[14px] font-semibold hover:bg-light-primary whitespace-nowrap cursor-pointer transition-colors text-center"
               >
-                {pick('Connexion Client (Cod_clt)', 'تسجيل دخول الزبون (Cod_clt)')}
+                {pick('Connexion', 'تسجيل الدخول')}
               </button>
+            </div>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-1 w-full sm:w-auto">
+              <span className="font-label text-[12px] font-semibold text-light-inverse-primary whitespace-nowrap">
+                {pick('Vous êtes :', 'أنت :')}
+              </span>
+              <LoginModeToggle
+                value="client"
+                variant="navy"
+                onChange={(mode) => navigateToLoginWithCode('', mode)}
+              />
             </div>
           </div>
           <div className="lg:col-span-5 flex justify-center">
@@ -166,7 +244,7 @@ export const AccueilView: React.FC = () => {
             {depots.length} {pick('stations', 'محطة')}
           </div>
           <div className="text-[12px] text-light-on-surface-variant mt-1">
-            {pick('Mostaganem, Oran, SBA, Relizane, Alger', 'مستغانم، وهران، سيدي بلعباس، غليزان، الجزائر')}
+            {pick('Mostaganem, Oran, SBA', 'مستغانم، وهران، سيدي بلعباس')}
           </div>
         </button>
 
@@ -296,10 +374,10 @@ export const AccueilView: React.FC = () => {
             </div>
             <button
               type="button"
-              onClick={() => navigateToLoginWithCode('N7619')}
+              onClick={() => navigateToLoginWithCode('N7619', 'client')}
               className="w-full py-2.5 rounded border border-brand-navy text-brand-navy font-label text-[13px] font-semibold hover:bg-brand-navy hover:text-light-on-primary cursor-pointer transition-colors"
             >
-              {pick("Accéder à l'espace Client (N7619)", 'الدخول إلى فضاء الزبون (N7619)')}
+              {pick("Accéder à l'espace Client (Code)", 'الدخول إلى فضاء الزبون (بالرمز)')}
             </button>
           </article>
 
@@ -310,22 +388,22 @@ export const AccueilView: React.FC = () => {
                   support_agent
                 </span>
                 <h3 className="font-headline text-[18px] font-bold">
-                  {pick('Employé (Agent Commercial)', 'الموظف (عون تجاري)')}
+                  {pick('Employé (Agent Commercial / Livreur)', 'الموظف (عون تجاري / موزع)')}
                 </h3>
               </div>
               <p className="text-[13px] text-light-on-surface-variant leading-relaxed">
                 {pick(
-                  "Gestion des commandes et livraisons, mise à jour de l'inventaire comparé (physique / comptable), émission des factures et rapports de ventes.",
-                  'تسيير الطلبيات وعمليات التوصيل، تحديث الجرد المقارن (الفعلي / المحاسبي)، إصدار الفواتير وتقارير المبيعات.'
+                  "Connexion par e-mail professionnel uniquement : gestion des commandes, livraisons, inventaire comparé et facturation.",
+                  'الدخول بالبريد الإلكتروني المهني فقط: تسيير الطلبيات وعمليات التوصيل، تحديث الجرد المقارن وإصدار الفواتير.'
                 )}
               </p>
             </div>
             <button
               type="button"
-              onClick={() => navigateToLoginWithCode('EMP-2278')}
+              onClick={() => navigateToLoginWithCode('n.mansouri@naftal-service.dz', 'employe')}
               className="w-full py-2.5 rounded border border-brand-navy text-brand-navy font-label text-[13px] font-semibold hover:bg-brand-navy hover:text-light-on-primary cursor-pointer transition-colors"
             >
-              {pick("Connexion Agent Commercial", 'تسجيل دخول العون التجاري')}
+              {pick('Connexion Employé (E-mail)', 'دخول الموظف (بالبريد الإلكتروني)')}
             </button>
           </article>
 
@@ -341,17 +419,17 @@ export const AccueilView: React.FC = () => {
               </div>
               <p className="text-[13px] text-light-on-surface-variant leading-relaxed">
                 {pick(
-                  'Gestion des utilisateurs (clients et employés), supervision globale, statistiques de ventes et administration complète du catalogue produits & prix.',
-                  'إدارة المستخدمين (الزبائن والموظفين)، الإشراف الشامل، إحصائيات المبيعات والإدارة الكاملة لكتالوج المنتجات والأسعار.'
+                  'Connexion par e-mail de direction uniquement : gestion des utilisateurs, supervision globale, statistiques et catalogue.',
+                  'الدخول ببريد الإدارة فقط: إدارة المستخدمين، الإشراف الشامل، إحصائيات المبيعات وإدارة الكتالوج.'
                 )}
               </p>
             </div>
             <button
               type="button"
-              onClick={() => navigateToLoginWithCode('ADM-2278')}
+              onClick={() => navigateToLoginWithCode('k.benali@naftal-service.dz', 'directeur')}
               className="w-full py-2.5 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-[13px] font-semibold hover:brightness-95 cursor-pointer transition"
             >
-              {pick('Connexion Direction', 'دخول الإدارة العامة')}
+              {pick('Connexion Directeur (E-mail)', 'دخول المدير (بالبريد الإلكتروني)')}
             </button>
           </article>
         </div>
@@ -399,6 +477,8 @@ export const AccueilView: React.FC = () => {
                 <ProductPhoto
                   nom={p.nom}
                   cat={p.cat}
+                  sub={p.sub}
+                  refCode={p.ref}
                   icon={p.icon}
                   image={p.image}
                   className="w-full h-full object-cover"
@@ -624,8 +704,11 @@ export const CatalogueView: React.FC = () => {
                 <ProductPhoto
                   nom={p.nom}
                   cat={p.cat}
+                  sub={p.sub}
+                  refCode={p.ref}
                   icon={p.icon}
                   image={p.image}
+                  showBadge
                   className="w-full h-full object-cover"
                 />
                 <span
@@ -922,8 +1005,11 @@ export const ProduitDetailView: React.FC = () => {
             <ProductPhoto
               nom={product.nom}
               cat={product.cat}
+              sub={product.sub}
+              refCode={product.ref}
               icon={product.icon}
               image={product.image}
+              showBadge
               className="w-full h-full object-cover"
               iconClassName="text-[76px]"
             />
@@ -2102,6 +2188,9 @@ export const ConnexionView: React.FC = () => {
     localites,
     user,
     prefillLoginCode,
+    preferredLoginMode,
+    setPrefillLoginCode,
+    setPreferredLoginMode,
     loginUser,
     logoutUser,
     lookupRecoveryAccount,
@@ -2109,18 +2198,32 @@ export const ConnexionView: React.FC = () => {
     go,
   } = useStore();
   const { lang, pick, t } = useLanguage();
+  const [loginMode, setLoginMode] = useState<LoginMode>(preferredLoginMode || 'client');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
+  const isClientMode = loginMode === 'client';
+
   const loginSchema = useMemo<Record<'identifier' | 'password', FieldSchema>>(
     () => ({
-      identifier: {
-        rule: 'requiredText',
-        options: { minLength: 2, maxLength: 160, label: pick('Code compte ou e-mail', 'رمز الحساب أو البريد الإلكتروني') },
-      },
+      identifier: isClientMode
+        ? {
+            rule: 'accountCode',
+            options: { label: pick('Code client', 'رمز الزبون') },
+          }
+        : {
+            rule: 'email',
+            options: {
+              maxLength: 160,
+              label:
+                loginMode === 'directeur'
+                  ? pick('E-mail Directeur', 'البريد الإلكتروني للمدير')
+                  : pick('E-mail professionnel', 'البريد الإلكتروني المهني'),
+            },
+          },
       password: { rule: 'passwordLogin', options: { label: pick('Mot de passe', 'كلمة المرور') } },
     }),
-    [pick]
+    [isClientMode, loginMode, pick]
   );
   const loginForm = useSmartForm(
     { identifier: prefillLoginCode || '', password: '' },
@@ -2128,10 +2231,19 @@ export const ConnexionView: React.FC = () => {
   );
 
   useEffect(() => {
-    if (prefillLoginCode) {
-      loginForm.setFieldValue('identifier', prefillLoginCode);
-    }
-  }, [prefillLoginCode]);
+    setLoginMode(preferredLoginMode || 'client');
+    loginForm.resetForm({ identifier: prefillLoginCode || '', password: '' });
+    setErrorMsg('');
+  }, [preferredLoginMode, prefillLoginCode]);
+
+  const handleModeChange = (nextMode: LoginMode) => {
+    if (nextMode === loginMode) return;
+    setLoginMode(nextMode);
+    setPreferredLoginMode(nextMode);
+    setPrefillLoginCode('');
+    loginForm.resetForm({ identifier: '', password: '' });
+    setErrorMsg('');
+  };
 
   const [forgotMode, setForgotMode] = useState(false);
   const [recSentStep, setRecSentStep] = useState(false);
@@ -2140,11 +2252,16 @@ export const ConnexionView: React.FC = () => {
   const recLookupSchema = useMemo<Record<'recIdentifier', FieldSchema>>(
     () => ({
       recIdentifier: {
-        rule: 'requiredText',
-        options: { minLength: 2, maxLength: 160, label: pick('Code compte ou e-mail', 'رمز الحساب أو البريد الإلكتروني') },
+        rule: isClientMode ? 'accountCode' : 'email',
+        options: {
+          maxLength: 160,
+          label: isClientMode
+            ? pick('Code client', 'رمز الزبون')
+            : pick('Adresse e-mail', 'البريد الإلكتروني'),
+        },
       },
     }),
-    [pick]
+    [isClientMode, pick]
   );
   const recLookupForm = useSmartForm({ recIdentifier: '' }, recLookupSchema);
 
@@ -2163,7 +2280,7 @@ export const ConnexionView: React.FC = () => {
     if (!loginForm.validateAll()) return;
     loginForm.setIsSubmitting(true);
     try {
-      const res = await loginUser(loginForm.values.identifier, loginForm.values.password);
+      const res = await loginUser(loginForm.values.identifier, loginForm.values.password, loginMode);
       if (!res.ok) {
         setErrorMsg(res.error || pick('Identifiants invalides.', 'بيانات الدخول غير صحيحة.'));
       } else {
@@ -2239,12 +2356,36 @@ export const ConnexionView: React.FC = () => {
                     'Réinitialisez votre mot de passe par code de confirmation OTP.',
                     'أعد تعيين كلمة المرور عبر رمز التأكيد OTP.'
                   )
+                : isClientMode
+                ? pick(
+                    'Entrez le code client remis par l’annexe Naftal après dépôt de votre dossier.',
+                    'أدخل رمز الزبون الذي تمنحه لك ملحقة نفطال بعد إيداع ملفك.'
+                  )
+                : loginMode === 'employe'
+                ? pick(
+                    'Les employés (agent commercial et livreur) se connectent uniquement par e-mail.',
+                    'الموظفون (العون التجاري والموزع) يسجلون الدخول بالبريد الإلكتروني فقط.'
+                  )
                 : pick(
-                    'Identifiez-vous avec votre code compte (Cod_clt, code employé) ou votre adresse e-mail.',
-                    'قم بتسجيل الدخول برمز الحساب (Cod_clt أو رمز الموظف) أو البريد الإلكتروني.'
+                    'Le directeur se connecte uniquement avec son adresse e-mail professionnelle.',
+                    'المدير يسجل الدخول ببريده الإلكتروني المهني فقط.'
                   )}
             </p>
           </div>
+
+          {!forgotMode && (
+            <div className="flex flex-col gap-2">
+              <span className="font-label text-[12px] font-semibold text-light-on-surface-variant text-center">
+                {pick('Sélectionnez votre profil', 'اختر صفتك قبل تسجيل الدخول')}
+              </span>
+              <LoginModeToggle
+                value={loginMode}
+                onChange={handleModeChange}
+                variant="light"
+                fullWidth
+              />
+            </div>
+          )}
 
           {user.authenticated && !forgotMode && (
             <div className="p-3.5 rounded-lg bg-light-surface-container-low border border-brand-navy/30 flex flex-wrap items-center justify-between gap-3">
@@ -2271,19 +2412,58 @@ export const ConnexionView: React.FC = () => {
 
           {!forgotMode ? (
             <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+              {isClientMode ? (
+                <div className="p-3 rounded-lg bg-light-surface-container-low border border-brand-gold/50 text-[12px] text-brand-navy flex items-start gap-2">
+                  <span className="material-symbols-outlined text-[18px] shrink-0 text-brand-navy" aria-hidden="true">
+                    badge
+                  </span>
+                  <span>
+                    {pick(
+                      'Accès réservé aux clients : utilisez le code remis par votre annexe Naftal lors du dépôt du dossier.',
+                      'الدخول مخصص للزبائن فقط: استعمل الرمز الذي سلّمته لك ملحقة نفطال عند إيداع الملف.'
+                    )}
+                  </span>
+                </div>
+              ) : (
+                <div className="p-3 rounded-lg bg-light-surface-container-low border border-brand-navy/25 text-[12px] text-brand-navy flex items-start gap-2">
+                  <span className="material-symbols-outlined text-[18px] shrink-0 text-brand-navy" aria-hidden="true">
+                    mail
+                  </span>
+                  <span>
+                    {loginMode === 'directeur'
+                      ? pick(
+                          'Accès Directeur : connexion autorisée uniquement avec votre adresse e-mail.',
+                          'دخول المدير: مسموح فقط بالبريد الإلكتروني.'
+                        )
+                      : pick(
+                          'Accès Employé : connexion autorisée uniquement avec votre adresse e-mail professionnelle.',
+                          'دخول الموظف: مسموح فقط بالبريد الإلكتروني المهني.'
+                        )}
+                  </span>
+                </div>
+              )}
+
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="login-email" className="font-label text-[13px] font-semibold">
-                  {pick('Code compte ou e-mail *', 'رمز الحساب أو البريد الإلكتروني *')}
+                <label htmlFor="login-identifier" className="font-label text-[13px] font-semibold">
+                  {isClientMode
+                    ? pick('Code client (Cod_clt) *', 'رمز الزبون (Cod_clt) *')
+                    : loginMode === 'directeur'
+                    ? pick('Adresse e-mail Directeur *', 'البريد الإلكتروني للمدير *')
+                    : pick('Adresse e-mail professionnelle *', 'البريد الإلكتروني المهني *')}
                 </label>
                 <SmartInput
-                  id="login-email"
-                  type="text"
+                  id="login-identifier"
+                  type={isClientMode ? 'text' : 'email'}
+                  dir="ltr"
                   autoComplete="username"
-                  placeholder={pick(
-                    'Ex. ADM-2278, EMP-2278, LIV-01, N7619 ou e-mail',
-                    'مثال: ADM-2278، EMP-2278، LIV-01، N7619 أو البريد الإلكتروني'
-                  )}
-                  maxLength={160}
+                  placeholder={
+                    isClientMode
+                      ? pick('Ex. N7619, C3454, R2736, R3121', 'مثال: N7619، C3454، R2736، R3121')
+                      : loginMode === 'directeur'
+                      ? 'k.benali@naftal-service.dz'
+                      : 'n.mansouri@naftal-service.dz'
+                  }
+                  maxLength={isClientMode ? 24 : 160}
                   {...loginForm.getFieldProps('identifier')}
                 />
               </div>
@@ -2345,13 +2525,20 @@ export const ConnexionView: React.FC = () => {
             <form onSubmit={handleRequestRecoveryOtp} noValidate className="flex flex-col gap-4">
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="rec-id" className="font-label text-[13px] font-semibold">
-                  {pick('Votre code compte ou adresse e-mail *', 'رمز الحساب أو البريد الإلكتروني *')}
+                  {isClientMode
+                    ? pick('Votre code client *', 'رمز الزبون *')
+                    : pick('Votre adresse e-mail *', 'بريدك الإلكتروني *')}
                 </label>
                 <SmartInput
                   id="rec-id"
-                  type="text"
-                  placeholder={pick('Ex. N7619 ou nom@client-naftal.dz', 'مثال: N7619 أو nom@client-naftal.dz')}
-                  maxLength={160}
+                  type={isClientMode ? 'text' : 'email'}
+                  dir="ltr"
+                  placeholder={
+                    isClientMode
+                      ? pick('Ex. N7619', 'مثال: N7619')
+                      : 'n.mansouri@naftal-service.dz'
+                  }
+                  maxLength={isClientMode ? 24 : 160}
                   {...recLookupForm.getFieldProps('recIdentifier')}
                 />
               </div>
@@ -2456,77 +2643,96 @@ export const ConnexionView: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {PROFILE_LOGIN_PRESETS.map((preset) => (
-                <article
-                  key={preset.code}
-                  className="rounded-lg bg-light-surface-container-low border border-light-outline-variant p-4 flex flex-col justify-between gap-3"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-label text-[11px] font-semibold px-2 py-0.5 rounded bg-brand-navy text-light-on-primary">
-                        {trProfil(preset.roleBadge, lang)}
-                      </span>
-                      <span className="font-mono text-[12px] font-bold text-brand-navy" dir="ltr">
-                        {preset.code}
-                      </span>
-                    </div>
-                    <h3 className="font-headline text-[15px] font-semibold text-light-on-surface mt-2">
-                      {preset.label}
-                    </h3>
-                    <p className="text-[12px] text-light-on-surface-variant mt-0.5">
-                      {trProfilePresetDesc(preset.code, preset.desc, lang)}
-                    </p>
-                    <div className="mt-2 pt-2 border-t border-light-outline-variant font-mono text-[11px] text-light-on-surface-variant">
-                      <span>
-                        {pick('Identifiant :', 'المعرّف :')} <span dir="ltr">{preset.email}</span>
-                      </span>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      loginForm.setFieldValue('identifier', preset.code);
-                      loginForm.setFieldValue('password', '');
-                      setErrorMsg('');
-                    }}
-                    className="w-full py-1.5 rounded border border-brand-navy text-brand-navy font-label text-[12px] font-semibold hover:bg-brand-navy hover:text-light-on-primary cursor-pointer transition-colors"
+              {PROFILE_LOGIN_PRESETS.map((preset) => {
+                const presetMode = getPresetLoginMode(preset.roleBadge);
+                const isClientPreset = presetMode === 'client';
+                const fillValue = isClientPreset ? preset.code : preset.email;
+                const isMatchingMode = presetMode === loginMode;
+                return (
+                  <article
+                    key={preset.code}
+                    className={`rounded-lg border p-4 flex flex-col justify-between gap-3 transition-colors ${
+                      isMatchingMode
+                        ? 'bg-light-surface-container-low border-brand-navy'
+                        : 'bg-light-surface-container-low border-light-outline-variant opacity-80'
+                    }`}
                   >
-                    {t('loginFillBtn')} ({preset.code})
-                  </button>
-                </article>
-              ))}
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-label text-[11px] font-semibold px-2 py-0.5 rounded bg-brand-navy text-light-on-primary">
+                          {trProfil(preset.roleBadge, lang)}
+                        </span>
+                        <span className="font-mono text-[11px] font-semibold text-light-on-surface-variant">
+                          {isClientPreset ? pick('Code', 'بالرمز') : pick('E-mail', 'بالإيميل')}
+                        </span>
+                      </div>
+                      <h3 className="font-headline text-[15px] font-semibold text-light-on-surface mt-2">
+                        {preset.label}
+                      </h3>
+                      <p className="text-[12px] text-light-on-surface-variant mt-0.5">
+                        {trProfilePresetDesc(preset.code, preset.desc, lang)}
+                      </p>
+                      <div className="mt-2 pt-2 border-t border-light-outline-variant font-mono text-[11px] text-light-on-surface-variant break-all">
+                        <span>
+                          {isClientPreset
+                            ? pick('Code client :', 'رمز الزبون :')
+                            : pick('E-mail :', 'البريد الإلكتروني :')}{' '}
+                          <span dir="ltr" className="font-semibold text-brand-navy">
+                            {fillValue}
+                          </span>
+                        </span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLoginMode(presetMode);
+                        setPreferredLoginMode(presetMode);
+                        setPrefillLoginCode(fillValue);
+                        loginForm.resetForm({ identifier: fillValue, password: '' });
+                        setErrorMsg('');
+                      }}
+                      className="w-full py-1.5 rounded border border-brand-navy text-brand-navy font-label text-[12px] font-semibold hover:bg-brand-navy hover:text-light-on-primary cursor-pointer transition-colors"
+                    >
+                      {t('loginFillBtn')} ({isClientPreset ? preset.code : pick('E-mail', 'إيميل')})
+                    </button>
+                  </article>
+                );
+              })}
             </div>
 
-            <div className="p-4 rounded-lg bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-label text-[12px] font-semibold text-brand-navy">
-                  {t('loginLocalitesTitle')}
-                </span>
-              </div>
-              <select
-                aria-label={pick('Choisir un identifiant client', 'اختر معرف زبون')}
-                defaultValue=""
-                onChange={(e) => {
-                  if (!e.target.value) return;
-                  loginForm.setFieldValue('identifier', e.target.value);
-                  loginForm.setFieldValue('password', '');
-                  setErrorMsg('');
-                }}
-                className="w-full rounded bg-light-surface-container-lowest border border-light-outline-variant px-3 py-2 text-[13px]"
-              >
-                <option value="">
-                  {pick(
-                    `— Sélectionner un code client (${localites.length} localités PVA / GL / GD) —`,
-                    `— اختر رمز زبون (${localites.length} نقطة بيع PVA / GL / GD) —`
-                  )}
-                </option>
-                {localites.map((c) => (
-                  <option key={`${c.id}-${c.code}`} value={c.code}>
-                    [{c.type}] {c.code} — {c.nom}{c.codeSecondary ? ` (${c.codeSecondary})` : ''}
+            {isClientMode && (
+              <div className="p-4 rounded-lg bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-label text-[12px] font-semibold text-brand-navy">
+                    {t('loginLocalitesTitle')}
+                  </span>
+                </div>
+                <select
+                  aria-label={pick('Choisir un identifiant client', 'اختر معرف زبون')}
+                  defaultValue=""
+                  onChange={(e) => {
+                    if (!e.target.value) return;
+                    loginForm.setFieldValue('identifier', e.target.value);
+                    loginForm.setFieldValue('password', '');
+                    setErrorMsg('');
+                  }}
+                  className="w-full rounded bg-light-surface-container-lowest border border-light-outline-variant px-3 py-2 text-[13px]"
+                >
+                  <option value="">
+                    {pick(
+                      `— Sélectionner un code client (${localites.length} localités PVA / GL / GD) —`,
+                      `— اختر رمز زبون (${localites.length} نقطة بيع PVA / GL / GD) —`
+                    )}
                   </option>
-                ))}
-              </select>
-            </div>
+                  {localites.map((c) => (
+                    <option key={`${c.id}-${c.code}`} value={c.code}>
+                      [{c.type}] {c.code} — {c.nom}{c.codeSecondary ? ` (${c.codeSecondary})` : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
         </section>
       </div>

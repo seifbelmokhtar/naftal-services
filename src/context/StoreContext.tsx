@@ -4,6 +4,7 @@ import {
   AnnexeInfo,
   DepotStation,
   LocaliteClient,
+  LoginMode,
   OrderStatus,
   PersistedState,
   Product,
@@ -153,6 +154,7 @@ interface StoreContextValue extends PersistedState {
   catalogQuery: string;
   orderFilter: string;
   prefillLoginCode: string;
+  preferredLoginMode: LoginMode;
   authReady: boolean;
   toastMessage: string | null;
   toastTone: ToastTone;
@@ -170,7 +172,8 @@ interface StoreContextValue extends PersistedState {
   setCatalogQuery: (q: string) => void;
   setOrderFilter: (status: string) => void;
   setPrefillLoginCode: (code: string) => void;
-  navigateToLoginWithCode: (code: string) => void;
+  setPreferredLoginMode: (mode: LoginMode) => void;
+  navigateToLoginWithCode: (code: string, mode?: LoginMode) => void;
   showToast: (msg: string, tone?: ToastTone) => void;
   ensureAdminAuthToken: () => Promise<string | null>;
   addToCart: (productId: number, qty?: number) => void;
@@ -239,7 +242,8 @@ interface StoreContextValue extends PersistedState {
   ) => Promise<{ ok: boolean; error?: string }>;
   loginUser: (
     identifier: string,
-    password: string
+    password: string,
+    loginMode?: LoginMode
   ) => Promise<{ ok: boolean; error?: string }>;
   logoutUser: () => void;
   registerUser: (payload: {
@@ -281,6 +285,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [catalogQuery, setCatalogQuery] = useState<string>('');
   const [orderFilter, setOrderFilter] = useState<string>('');
   const [prefillLoginCode, setPrefillLoginCode] = useState<string>('');
+  const [preferredLoginMode, setPreferredLoginMode] = useState<LoginMode>('client');
   const [toastState, setToastState] = useState<{ message: string; tone: ToastTone } | null>(null);
 
   const tokenRef = useRef<string | null>(authToken);
@@ -510,8 +515,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [data.user.authenticated, data.user.role]);
 
   const navigateToLoginWithCode = useCallback(
-    (code: string) => {
+    (code: string, mode?: LoginMode) => {
       setPrefillLoginCode(code);
+      setPreferredLoginMode(mode ?? (code.includes('@') ? 'employe' : 'client'));
       setRoute('connexion');
       syncHash('connexion');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1409,11 +1415,22 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const loginUser = useCallback(
     async (
       identifier: string,
-      password: string
+      password: string,
+      loginMode: LoginMode = 'client'
     ): Promise<{ ok: boolean; error?: string }> => {
       const lang = getStoredLang();
       if (!identifier.trim()) {
-        return { ok: false, error: translate(lang, 'errEnterCodeOrEmail') };
+        return {
+          ok: false,
+          error:
+            loginMode === 'client'
+              ? lang === 'ar'
+                ? 'يرجى إدخال رمز الزبون المسلّم من ملحقة نفطال.'
+                : 'Veuillez saisir votre code client remis par l’annexe Naftal.'
+              : lang === 'ar'
+              ? 'يرجى إدخال البريد الإلكتروني المهني.'
+              : 'Veuillez saisir votre adresse e-mail professionnelle.',
+        };
       }
       try {
         const res = await fetch('/api/auth/login', {
@@ -1422,7 +1439,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             'Content-Type': 'application/json',
             'X-Requested-With': 'XMLHttpRequest',
           },
-          body: JSON.stringify({ identifier: identifier.trim(), password }),
+          body: JSON.stringify({ identifier: identifier.trim(), password, loginMode }),
         });
         const contentType = res.headers.get('content-type') || '';
         const isJson = contentType.includes('application/json');
@@ -1438,10 +1455,18 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             };
           }
           const serverMsg = String(body.message);
-          const localizedMsg =
-            lang === 'ar' && serverMsg === 'Identifiant ou mot de passe incorrect.'
-              ? 'المعرّف أو كلمة المرور غير صحيحة.'
-              : serverMsg;
+          const arErrorMap: Record<string, string> = {
+            'Identifiant ou mot de passe incorrect.': 'المعرّف أو كلمة المرور غير صحيحة.',
+            'Ce compte est suspendu. Contactez votre administrateur.': 'هذا الحساب موقوف. تواصل مع المدير.',
+            'Veuillez saisir votre code client (sans @).': 'يرجى إدخال رمز الزبون فقط (بدون @).',
+            'Veuillez saisir votre adresse e-mail professionnelle.': 'يرجى إدخال البريد الإلكتروني المهني.',
+            'Le directeur et les employés doivent se connecter avec leur adresse e-mail.': 'المدير والموظف يسجلان الدخول بالبريد الإلكتروني فقط.',
+            'Les clients doivent se connecter avec leur code client remis par l’annexe Naftal.': 'الزبون يسجل الدخول برمز الزبون المسلّم من ملحقة نفطال فقط.',
+            'Ce compte ne correspond pas à l’espace Directeur.': 'هذا الحساب لا ينتمي إلى فضاء المدير.',
+            'Ce compte ne correspond pas à l’espace Employé.': 'هذا الحساب لا ينتمي إلى فضاء الموظف.',
+            'Ce compte ne correspond pas à l’espace Client.': 'هذا الحساب لا ينتمي إلى فضاء الزبون.',
+          };
+          const localizedMsg = lang === 'ar' ? (arErrorMap[serverMsg] || serverMsg) : serverMsg;
           return { ok: false, error: localizedMsg };
         }
 
@@ -1596,6 +1621,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         catalogQuery,
         orderFilter,
         prefillLoginCode,
+        preferredLoginMode,
         authReady,
         toastMessage: toastState?.message ?? null,
         toastTone: toastState?.tone ?? 'success',
@@ -1610,6 +1636,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setCatalogQuery,
         setOrderFilter,
         setPrefillLoginCode,
+        setPreferredLoginMode,
         navigateToLoginWithCode,
         showToast,
         ensureAdminAuthToken,

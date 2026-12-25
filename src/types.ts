@@ -1,3 +1,5 @@
+export type LoginMode = 'client' | 'employe' | 'directeur';
+
 export type Route =
   | 'accueil'
   | 'catalogue'
@@ -252,7 +254,7 @@ export interface DepotStation {
   di: string;
   secteur: string;
   unite: string;
-  region: 'Mostaganem' | 'Oran' | 'SBA' | 'Relizane' | 'Alger';
+  region: 'Mostaganem' | 'Oran' | 'SBA';
 }
 
 export interface DatabaseConfig {

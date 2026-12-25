@@ -166,8 +166,8 @@ export const DepotsNetworkView: React.FC = () => {
   const [uniteFilter, setUniteFilter] = useState<string>('Toutes');
   const [query, setQuery] = useState('');
 
-  const regions = ['Toutes', 'Mostaganem', 'Oran', 'SBA', 'Relizane', 'Alger'];
-  const unites = ['Toutes', '822', '831', '802', '820'];
+  const regions = ['Toutes', 'Mostaganem', 'Oran', 'SBA'];
+  const unites = ['Toutes', '822', '831'];
 
   const filtered = depots.filter(
     (d) =>
@@ -186,14 +186,14 @@ export const DepotsNetworkView: React.FC = () => {
         </h1>
         <p className="font-body text-[14px] text-light-on-surface-variant">
           {pick(
-            `${depots.length} stations en Gestion Directe (S/S GD) — Division 222 · Secteur 25 · Unités commerciales 822, 831, 802 et 820.`,
-            `${depots.length} محطة في التسيير المباشر (S/S GD) — المديرية 222 · القطاع 25 · الوحدات التجارية 822 و 831 و 802 و 820.`
+            `${depots.length} stations en Gestion Directe (S/S GD) — Division 222 · Secteur 25 · Unités commerciales 822 et 831.`,
+            `${depots.length} محطة في التسيير المباشر (S/S GD) — المديرية 222 · القطاع 25 · الوحدات التجارية 822 و 831.`
           )}
         </p>
       </div>
 
       {/* Regional quick filter cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {regions.map((reg) => {
           const count =
             reg === 'Toutes' ? depots.length : depots.filter((d) => d.region === reg).length;

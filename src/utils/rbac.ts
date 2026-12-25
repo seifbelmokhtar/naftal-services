@@ -75,17 +75,10 @@ export function isRouteAllowedForRole(role: UserRole, route: Route): boolean {
     'panier',
     'connexion',
     'inscription',
-    'localites',
-    'depots',
-    'schema',
-    'suivi',
   ];
 
   // Livreur cannot access ordering cart/catalogue creation or directory internals
   if (role === 'Livreur') {
-    if (route === 'panier' || route === 'localites' || route === 'depots' || route === 'schema') {
-      return false;
-    }
     return ['accueil', 'connexion', 'dashboard', 'livraisons', 'facture', 'notifications', 'profil'].includes(
       route
     );
@@ -95,9 +88,6 @@ export function isRouteAllowedForRole(role: UserRole, route: Route): boolean {
     if (isStaffRole(role) && route === 'panier') {
       return false;
     }
-    if (role === 'Client' && ['localites', 'depots', 'schema'].includes(route)) {
-      return false;
-    }
     return true;
   }
 
@@ -105,6 +95,7 @@ export function isRouteAllowedForRole(role: UserRole, route: Route): boolean {
   if (role === 'Administrateur') return true;
 
   if (role === 'Employé commercial') {
+    if (['localites', 'depots', 'suivi'].includes(route)) return true;
     return ![
       'utilisateurs',
       'roles',
@@ -112,11 +103,13 @@ export function isRouteAllowedForRole(role: UserRole, route: Route): boolean {
       'categories',
       'database',
       'journal',
+      'schema',
     ].includes(route);
   }
 
   if (role === 'Client') {
     return [
+      'suivi',
       'dashboard',
       'commandes',
       'commande-detail',

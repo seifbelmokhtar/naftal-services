@@ -136,47 +136,138 @@ const CATEGORY_CARDS = [
 ];
 
 export const AccueilView: React.FC = () => {
-  const { products, localites, depots, navigateToLoginWithCode, go } = useStore();
+  const { products, navigateToLoginWithCode, go } = useStore();
   const { lang, pick, fmtDA, t } = useLanguage();
+
+  const featuredProducts = useMemo(() => {
+    const preferredCats = ['Lubrifiants', 'Pneumatiques', 'GPL & Butane', 'Batteries'];
+    const picked = preferredCats
+      .map((cat) => products.find((p) => p.cat === cat))
+      .filter((p): p is NonNullable<typeof p> => Boolean(p));
+    if (picked.length === 4) return picked;
+    const seen = new Set(picked.map((p) => p.id));
+    for (const p of products) {
+      if (picked.length >= 4) break;
+      if (!seen.has(p.id)) {
+        seen.add(p.id);
+        picked.push(p);
+      }
+    }
+    return picked;
+  }, [products]);
+
+  const flagshipCategories = CATEGORY_CARDS.slice(0, 2);
+  const secondaryCategories = CATEGORY_CARDS.slice(2);
+
+  const onboardingSteps = [
+    {
+      num: '01',
+      title: pick("Dépôt du dossier à l'annexe", 'إيداع الملف بالملحقة'),
+      desc: pick(
+        "Les partenaires professionnels soumettent leur dossier administratif auprès de l'annexe commerciale de Mostaganem.",
+        'يودع الشركاء المهنيون ملفهم الإداري لدى الملحقة التجارية لمستغانم.'
+      ),
+    },
+    {
+      num: '02',
+      title: pick('Remise du code client', 'استلام رمز الزبون'),
+      desc: pick(
+        "Après validation, l'annexe délivre un code d'accès personnel permettant de se connecter en toute sécurité.",
+        'بعد دراسة الملف والمصادقة عليه، تسلم الملحقة رمز دخول شخصياً للولوج الآمن إلى البوابة.'
+      ),
+    },
+    {
+      num: '03',
+      title: pick('Commande & validation OTP', 'إرسال الطلبية والتأكيد برمز OTP'),
+      desc: pick(
+        'Consultez les tarifs officiels CDS 2278, composez votre panier et confirmez chaque commande par code OTP.',
+        'اطلع على الأسعار الرسمية CDS 2278، أضف منتجاتك وأكد كل طلبية برمز التحقق OTP عبر البريد الإلكتروني.'
+      ),
+    },
+  ];
+
+  const accessSpaces: Array<{
+    mode: LoginMode;
+    icon: string;
+    title: string;
+    method: string;
+    desc: string;
+    cta: string;
+    primary?: boolean;
+  }> = [
+    {
+      mode: 'client',
+      icon: 'person',
+      title: pick('Espace Client', 'فضاء الزبون'),
+      method: pick('Code client uniquement', 'برمز الزبون فقط'),
+      desc: pick(
+        "Réservé aux partenaires disposant d'un code remis par l'annexe de Mostaganem.",
+        'مخصص للشركاء الحاصلين على رمز الدخول المسلم من ملحقة مستغانم.'
+      ),
+      cta: pick('Accéder', 'دخول'),
+      primary: true,
+    },
+    {
+      mode: 'employe',
+      icon: 'badge',
+      title: pick('Espace Employé', 'فضاء الموظف'),
+      method: pick('E-mail professionnel uniquement', 'بالبريد الإلكتروني المهني فقط'),
+      desc: pick(
+        'Destiné aux agents commerciaux et équipes de distribution habilitées.',
+        'مخصص للأعوان التجاريين وفرق التوزيع المعتمدة.'
+      ),
+      cta: pick('Connexion', 'دخول'),
+    },
+    {
+      mode: 'directeur',
+      icon: 'admin_panel_settings',
+      title: pick('Espace Direction', 'فضاء المدير'),
+      method: pick('E-mail de direction uniquement', 'ببريد الإدارة فقط'),
+      desc: pick(
+        'Supervision générale, administration des comptes et gestion du catalogue.',
+        'الإشراف العام، تسيير الحسابات وإدارة الكتالوج الرسمي.'
+      ),
+      cta: pick('Connexion', 'دخول'),
+    },
+  ];
 
   return (
     <PublicShell>
-      {/* Hero Banner */}
-      <section className="rounded-xl bg-brand-navy text-light-on-primary p-5 sm:p-8 lg:p-12">
-        <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-6 lg:gap-8">
-          <div className="lg:col-span-7 flex flex-col items-start gap-3 sm:gap-4 min-w-0">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded border border-light-secondary/30 bg-light-secondary-container text-light-on-secondary-container font-label text-[12px] font-semibold">
-              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                bolt
-              </span>
-              <span>{pick('Votre satisfaction, notre priorité', 'رضاكم هو أولويتنا')}</span>
-            </span>
-            <h1 className="font-headline text-3xl sm:text-[38px] lg:text-[44px] leading-tight font-bold text-light-on-primary text-balance">
-              {pick('NAFTAL SERVICE', 'نفطال سيرفيس — NAFTAL SERVICE')}
+      {/* Hero Section */}
+      <section className="rounded-2xl bg-brand-navy text-light-on-primary overflow-hidden border border-white/10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 items-center">
+          <div className="lg:col-span-6 p-6 sm:p-10 lg:p-12 flex flex-col items-start gap-5 min-w-0">
+            <p className="font-label text-[12px] font-semibold uppercase tracking-widest text-brand-gold">
+              {pick('Annexe de Mostaganem · Catalogue CDS 2278', 'ملحقة مستغانم · كتالوج CDS 2278')}
+            </p>
+            <h1 className="font-headline text-[32px] sm:text-[42px] lg:text-[46px] leading-[1.08] tracking-tight font-bold text-light-on-primary text-balance">
+              {pick('Portail commercial NAFTAL SERVICE', 'البوابة التجارية نفطال سيرفيس')}
             </h1>
-            <p className="font-body text-[14px] sm:text-[16px] leading-relaxed text-light-inverse-primary max-w-prose">
+            <p className="font-body text-[15px] sm:text-[16px] leading-relaxed text-light-inverse-primary max-w-[52ch]">
               {pick(
-                "Portail commercial et logistique de l'annexe de Mostaganem (CDS 2278) : consultez les prix officiels, commandez avec confirmation OTP par e-mail et suivez vos livraisons vers les points de vente PVA, GL et stations S/S GD.",
-                'البوابة التجارية واللوجستية لملحقة مستغانم (CDS 2278): اطلع على الأسعار الرسمية، أرسل طلبياتك مع تأكيد رمز التحقق OTP عبر البريد الإلكتروني وتابع عمليات التوصيل نحو نقاط البيع PVA و GL ومحطات S/S GD.'
+                'Consultez les tarifs officiels des lubrifiants, pneumatiques, GPL, batteries et liquides. Les clients professionnels commandent avec leur code délivré par l’annexe et valident chaque opération par OTP.',
+                'اطلع على الأسعار الرسمية للزيوت، الإطارات، قوارير الغاز، البطاريات والسوائل. يرسل الزبائن المهنيون طلبياتهم باستخدام الرمز المسلم من الملحقة مع التأكيد عبر رمز OTP.'
               )}
             </p>
-            <div className="flex flex-col sm:flex-row flex-wrap gap-3 pt-2 w-full sm:w-auto">
+
+            <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 pt-1 w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => go('catalogue')}
-                className="w-full sm:w-auto px-6 py-3 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-[14px] font-semibold hover:brightness-95 whitespace-nowrap cursor-pointer transition text-center"
+                className="px-6 py-3 rounded-lg bg-light-secondary-container text-light-on-secondary-container font-label text-[14px] font-semibold hover:brightness-95 whitespace-nowrap cursor-pointer transition text-center"
               >
-                {pick(`Explorer le catalogue (${products.length})`, `تصفح الكتالوج (${products.length})`)}
+                {pick('Explorer le catalogue', 'تصفح الكتالوج')}
               </button>
               <button
                 type="button"
                 onClick={() => navigateToLoginWithCode('', 'client')}
-                className="w-full sm:w-auto px-6 py-3 rounded border border-light-on-primary-container text-light-on-primary font-label text-[14px] font-semibold hover:bg-light-primary whitespace-nowrap cursor-pointer transition-colors text-center"
+                className="px-6 py-3 rounded-lg border border-white/30 text-light-on-primary font-label text-[14px] font-semibold hover:bg-white/10 whitespace-nowrap cursor-pointer transition-colors text-center"
               >
-                {pick('Connexion', 'تسجيل الدخول')}
+                {pick('Se connecter', 'تسجيل الدخول')}
               </button>
             </div>
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-1 w-full sm:w-auto">
+
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 pt-2 border-t border-white/15 w-full">
               <span className="font-label text-[12px] font-semibold text-light-inverse-primary whitespace-nowrap">
                 {pick('Vous êtes :', 'أنت :')}
               </span>
@@ -187,102 +278,111 @@ export const AccueilView: React.FC = () => {
               />
             </div>
           </div>
-          <div className="lg:col-span-5 flex justify-center">
-            <div className="w-44 h-44 sm:w-60 sm:h-60 lg:w-64 lg:h-64 rounded-full bg-light-surface-container-lowest p-2.5 sm:p-3 border-4 border-brand-gold flex items-center justify-center">
-              <BrandLogo
-                alt={pick('Emblème NAFTAL SERVICE', 'شعار نفطال سيرفيس')}
-                className="w-full h-full rounded-full object-contain"
+
+          <div className="lg:col-span-6 h-full p-4 pt-0 lg:p-6 lg:ps-0">
+            <div className="relative h-full min-h-[260px] sm:min-h-[340px] lg:min-h-[420px] rounded-xl overflow-hidden bg-brand-navy border border-white/10">
+              <img
+                src={getCategoryImage('Carburants')}
+                alt={pick('Station-service NAFTAL', 'محطة خدمات نفطال')}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover object-center"
               />
+              <div className="absolute inset-0 bg-gradient-to-t from-brand-navy/85 via-brand-navy/20 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6 flex items-center gap-3.5">
+                <div className="w-12 h-12 rounded-full bg-light-surface-container-lowest p-1 border-2 border-brand-gold shrink-0">
+                  <BrandLogo
+                    alt={pick('Emblème NAFTAL SERVICE', 'شعار نفطال سيرفيس')}
+                    className="w-full h-full rounded-full object-contain"
+                  />
+                </div>
+                <div className="min-w-0">
+                  <div className="font-headline text-[15px] font-bold text-light-on-primary truncate">
+                    {pick('NAFTAL SERVICE · CDS 2278', 'نفطال سيرفيس · CDS 2278')}
+                  </div>
+                  <div className="font-body text-[12px] text-light-inverse-primary truncate">
+                    {pick(
+                      'Votre satisfaction, notre priorité',
+                      'رضاكم هو أولويتنا'
+                    )}
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Network & Inventory KPI Strip */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <button
-          type="button"
-          onClick={() => go('catalogue')}
-          className="text-start rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-5 hover:border-brand-navy transition-colors cursor-pointer"
-        >
-          <div className="font-label text-[12px] font-semibold text-light-on-surface-variant">
-            {pick('Inventaire CDS 2278', 'مخزون CDS 2278')}
+      {/* Public Service & Catalog Highlights Bar */}
+      <section className="rounded-xl border border-light-outline-variant overflow-hidden bg-light-outline-variant">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-px">
+          <div className="bg-light-surface-container-lowest p-5 sm:p-6">
+            <div className="font-headline text-[28px] sm:text-[32px] font-bold text-brand-navy tabular-nums leading-none">
+              {products.length}
+            </div>
+            <div className="font-label text-[13px] font-semibold text-light-on-surface mt-2">
+              {pick('Références officielles', 'منتج رسمي')}
+            </div>
+            <div className="font-body text-[12px] text-light-on-surface-variant mt-0.5">
+              {pick('Tarification CDS 2278 à jour', 'الأسعار الرسمية المحدثة')}
+            </div>
           </div>
-          <div className="font-headline text-[28px] font-bold text-brand-navy mt-1 tabular-nums">
-            {products.length} {pick('produits', 'منتج')}
-          </div>
-          <div className="text-[12px] text-light-on-surface-variant mt-1">
-            {pick('Lubrifiants, Pneus, GPL, Batteries', 'زيوت، إطارات، غاز البترول، بطاريات')}
-          </div>
-        </button>
 
-        <button
-          type="button"
-          onClick={() => go('localites')}
-          className="text-start rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-5 hover:border-brand-navy transition-colors cursor-pointer"
-        >
-          <div className="font-label text-[12px] font-semibold text-light-on-surface-variant">
-            {pick('Réseau Clients Mostaganem', 'شبكة زبائن مستغانم')}
+          <div className="bg-light-surface-container-lowest p-5 sm:p-6">
+            <div className="font-headline text-[28px] sm:text-[32px] font-bold text-brand-navy tabular-nums leading-none">
+              {CATEGORY_CARDS.length}
+            </div>
+            <div className="font-label text-[13px] font-semibold text-light-on-surface mt-2">
+              {pick('Gammes certifiées', 'تشكيلات معتمدة')}
+            </div>
+            <div className="font-body text-[12px] text-light-on-surface-variant mt-0.5">
+              {pick('Lubrifiants, Pneus, GPL & plus', 'زيوت، إطارات، غاز والمزيد')}
+            </div>
           </div>
-          <div className="font-headline text-[28px] font-bold text-brand-navy mt-1 tabular-nums">
-            {localites.length} {pick('localités', 'منطقة')}
-          </div>
-          <div className="text-[12px] text-light-on-surface-variant mt-1">
-            33 PVA · 7 GL · 10 GD (Cod_clt)
-          </div>
-        </button>
 
-        <button
-          type="button"
-          onClick={() => go('depots')}
-          className="text-start rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-5 hover:border-brand-navy transition-colors cursor-pointer"
-        >
-          <div className="font-label text-[12px] font-semibold text-light-on-surface-variant">
-            {pick('Stations S/S GD (Ouest)', 'محطات S/S GD (الغرب)')}
+          <div className="bg-light-surface-container-lowest p-5 sm:p-6">
+            <div className="font-headline text-[28px] sm:text-[32px] font-bold text-brand-navy leading-none">
+              OTP
+            </div>
+            <div className="font-label text-[13px] font-semibold text-light-on-surface mt-2">
+              {pick('Validation sécurisée', 'مصادقة آمنة')}
+            </div>
+            <div className="font-body text-[12px] text-light-on-surface-variant mt-0.5">
+              {pick('Confirmation par e-mail', 'تأكيد عبر البريد الإلكتروني')}
+            </div>
           </div>
-          <div className="font-headline text-[28px] font-bold text-brand-navy mt-1 tabular-nums">
-            {depots.length} {pick('stations', 'محطة')}
-          </div>
-          <div className="text-[12px] text-light-on-surface-variant mt-1">
-            {pick('Mostaganem, Oran, SBA', 'مستغانم، وهران، سيدي بلعباس')}
-          </div>
-        </button>
 
-        <button
-          type="button"
-          onClick={() => go('suivi')}
-          className="text-start rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-5 hover:border-brand-navy transition-colors cursor-pointer"
-        >
-          <div className="font-label text-[12px] font-semibold text-light-on-surface-variant">
-            {pick('Service rapide & sécurisé', 'خدمة سريعة وآمنة')}
+          <div className="bg-light-surface-container-lowest p-5 sm:p-6">
+            <div className="font-headline text-[28px] sm:text-[32px] font-bold text-brand-navy leading-none">
+              FR / AR
+            </div>
+            <div className="font-label text-[13px] font-semibold text-light-on-surface mt-2">
+              {pick('Portail bilingue', 'بوابة ثنائية اللغة')}
+            </div>
+            <div className="font-body text-[12px] text-light-on-surface-variant mt-0.5">
+              {pick('Français et Arabe intégral', 'فرنسية وعربية متكاملة')}
+            </div>
           </div>
-          <div className="font-headline text-[22px] font-bold text-brand-navy mt-2">
-            {pick('OTP & Suivi en direct', 'رمز OTP ومتابعة مباشرة')}
-          </div>
-          <div className="text-[12px] text-light-on-surface-variant mt-1">
-            {pick('Validation par e-mail & traçabilité', 'مصادقة عبر البريد وتتبع فوري')}
-          </div>
-        </button>
+        </div>
       </section>
 
-      {/* Categories Grid */}
+      {/* Asymmetric Product Gammes Showcase */}
       <section className="flex flex-col gap-5">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="font-headline text-[24px] font-semibold text-brand-navy">
-              {pick('Gammes de produits (CDS 2278)', 'تشكيلات المنتجات (CDS 2278)')}
+            <h2 className="font-headline text-[24px] sm:text-[28px] font-bold tracking-tight text-brand-navy">
+              {pick('Gammes de produits', 'تشكيلات المنتجات')}
             </h2>
-            <p className="font-body text-[14px] text-light-on-surface-variant">
+            <p className="font-body text-[14px] text-light-on-surface-variant mt-1">
               {pick(
-                "Sélectionnez une famille pour filtrer l'inventaire complet.",
-                'اختر فئة لتصفية المخزون الكامل.'
+                'Parcourez les six familles disponibles dans le catalogue officiel CDS 2278.',
+                'تصفح الفئات الست المتوفرة في الكتالوج الرسمي CDS 2278.'
               )}
             </p>
           </div>
           <button
             type="button"
             onClick={() => go('catalogue', { category: 'Toutes' })}
-            className="inline-flex items-center gap-1 font-label text-[14px] font-semibold text-brand-navy hover:text-light-secondary whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1.5 font-label text-[14px] font-semibold text-brand-navy hover:text-light-secondary whitespace-nowrap cursor-pointer transition-colors"
           >
             <span>{pick('Tout afficher', 'عرض الكل')}</span>
             <span className="material-symbols-outlined text-[18px] rtl-flip" aria-hidden="true">
@@ -291,36 +391,72 @@ export const AccueilView: React.FC = () => {
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-stretch">
-          {CATEGORY_CARDS.map((c) => {
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
+          {flagshipCategories.map((c) => {
             const count = products.filter((p) => p.cat === c.name).length;
             return (
               <button
                 key={c.name}
                 type="button"
                 onClick={() => go('catalogue', { category: c.name })}
-                className="text-start h-full rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-4 flex items-center gap-4 hover:border-brand-navy transition-colors cursor-pointer"
+                className="group md:col-span-6 text-start rounded-xl bg-light-surface-container-lowest border border-light-outline-variant overflow-hidden flex flex-col hover:border-brand-navy transition-colors cursor-pointer"
               >
-                <div className="w-20 h-16 rounded-md bg-light-surface-container-low border border-light-outline-variant overflow-hidden shrink-0">
+                <div className="aspect-[16/9] w-full bg-light-surface-container-low border-b border-light-outline-variant overflow-hidden">
                   <img
                     src={getCategoryImage(c.name)}
                     alt={trCat(c.name, lang)}
                     referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                   />
                 </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-headline text-[17px] font-semibold text-brand-navy">
+                <div className="p-5 sm:p-6 flex items-end justify-between gap-4">
+                  <div className="min-w-0">
+                    <h3 className="font-headline text-[20px] font-bold text-brand-navy">
                       {trCat(c.name, lang)}
                     </h3>
-                    <span className="font-mono text-[12px] font-semibold text-light-on-surface-variant tabular-nums">
-                      {count} {pick('réf.', 'مرجع')}
-                    </span>
+                    <p className="font-body text-[13px] text-light-on-surface-variant mt-1 leading-relaxed">
+                      {pick(c.desc, c.descAr)}
+                    </p>
                   </div>
-                  <p className="text-[12px] text-light-on-surface-variant mt-1 leading-relaxed line-clamp-2">
-                    {pick(c.desc, c.descAr)}
-                  </p>
+                  <span className="font-mono text-[12px] font-semibold text-brand-navy tabular-nums whitespace-nowrap shrink-0">
+                    {count} {pick('réf.', 'مرجع')}
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+
+          {secondaryCategories.map((c) => {
+            const count = products.filter((p) => p.cat === c.name).length;
+            return (
+              <button
+                key={c.name}
+                type="button"
+                onClick={() => go('catalogue', { category: c.name })}
+                className="group md:col-span-6 lg:col-span-3 text-start rounded-xl bg-light-surface-container-lowest border border-light-outline-variant overflow-hidden flex flex-col hover:border-brand-navy transition-colors cursor-pointer"
+              >
+                <div className="aspect-[4/3] w-full bg-light-surface-container-low border-b border-light-outline-variant overflow-hidden">
+                  <img
+                    src={getCategoryImage(c.name)}
+                    alt={trCat(c.name, lang)}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                  />
+                </div>
+                <div className="p-4 flex-1 flex flex-col justify-between gap-2">
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-headline text-[16px] font-bold text-brand-navy truncate">
+                        {trCat(c.name, lang)}
+                      </h3>
+                      <span className="font-mono text-[11px] font-semibold text-light-on-surface-variant tabular-nums shrink-0">
+                        {count}
+                      </span>
+                    </div>
+                    <p className="font-body text-[12px] text-light-on-surface-variant mt-1 leading-relaxed line-clamp-2">
+                      {pick(c.desc, c.descAr)}
+                    </p>
+                  </div>
                 </div>
               </button>
             );
@@ -328,131 +464,24 @@ export const AccueilView: React.FC = () => {
         </div>
       </section>
 
-      {/* 3-Role Workflow Section (from schema_fonctionelle) */}
+      {/* Featured Catalog Selection */}
       <section className="flex flex-col gap-5">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="font-headline text-[24px] font-semibold text-brand-navy">
-              {pick('Fonctionnement par espace utilisateur', 'آلية العمل حسب فضاء المستخدم')}
+            <h2 className="font-headline text-[24px] sm:text-[28px] font-bold tracking-tight text-brand-navy">
+              {pick('Sélection du catalogue', 'مختارات من الكتالوج')}
             </h2>
-            <p className="font-body text-[14px] text-light-on-surface-variant">
+            <p className="font-body text-[14px] text-light-on-surface-variant mt-1">
               {pick(
-                'Un service rapide, fiable et sécurisé pour les clients, agents commerciaux et administrateurs.',
-                'خدمة سريعة وموثوقة وآمنة للزبائن والأعوان التجاريين والمديرين.'
-              )}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => go('schema')}
-            className="inline-flex items-center gap-1 font-label text-[14px] font-semibold text-brand-navy hover:text-light-secondary whitespace-nowrap cursor-pointer"
-          >
-            <span>{pick('Voir le schéma complet', 'عرض المخطط الكامل')}</span>
-            <span className="material-symbols-outlined text-[18px] rtl-flip" aria-hidden="true">
-              arrow_forward
-            </span>
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-stretch">
-          <article className="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col justify-between gap-4">
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center gap-2.5 text-brand-navy">
-                <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
-                  person
-                </span>
-                <h3 className="font-headline text-[18px] font-bold">
-                  {pick('Client (Z Client)', 'الزبون (فضاء الزبون)')}
-                </h3>
-              </div>
-              <p className="text-[13px] text-light-on-surface-variant leading-relaxed">
-                {pick(
-                  'Connexion par code client (Cod_clt) + mot de passe, consultation des tarifs, passage de commande, confirmation OTP par e-mail et suivi en ligne.',
-                  'الدخول برمز الزبون (Cod_clt) وكلمة المرور، الاطلاع على الأسعار، إرسال الطلبيات، تأكيد رمز التحقق OTP عبر البريد الإلكتروني والمتابعة المباشرة.'
-                )}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => navigateToLoginWithCode('N7619', 'client')}
-              className="w-full py-2.5 rounded border border-brand-navy text-brand-navy font-label text-[13px] font-semibold hover:bg-brand-navy hover:text-light-on-primary cursor-pointer transition-colors"
-            >
-              {pick("Accéder à l'espace Client (Code)", 'الدخول إلى فضاء الزبون (بالرمز)')}
-            </button>
-          </article>
-
-          <article className="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col justify-between gap-4">
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center gap-2.5 text-brand-navy">
-                <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
-                  support_agent
-                </span>
-                <h3 className="font-headline text-[18px] font-bold">
-                  {pick('Employé (Agent Commercial / Livreur)', 'الموظف (عون تجاري / موزع)')}
-                </h3>
-              </div>
-              <p className="text-[13px] text-light-on-surface-variant leading-relaxed">
-                {pick(
-                  "Connexion par e-mail professionnel uniquement : gestion des commandes, livraisons, inventaire comparé et facturation.",
-                  'الدخول بالبريد الإلكتروني المهني فقط: تسيير الطلبيات وعمليات التوصيل، تحديث الجرد المقارن وإصدار الفواتير.'
-                )}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => navigateToLoginWithCode('n.mansouri@naftal-service.dz', 'employe')}
-              className="w-full py-2.5 rounded border border-brand-navy text-brand-navy font-label text-[13px] font-semibold hover:bg-brand-navy hover:text-light-on-primary cursor-pointer transition-colors"
-            >
-              {pick('Connexion Employé (E-mail)', 'دخول الموظف (بالبريد الإلكتروني)')}
-            </button>
-          </article>
-
-          <article className="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col justify-between gap-4">
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center gap-2.5 text-brand-navy">
-                <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
-                  admin_panel_settings
-                </span>
-                <h3 className="font-headline text-[18px] font-bold">
-                  {pick('Administrateur (Directeur)', 'مدير النظام (المدير)')}
-                </h3>
-              </div>
-              <p className="text-[13px] text-light-on-surface-variant leading-relaxed">
-                {pick(
-                  'Connexion par e-mail de direction uniquement : gestion des utilisateurs, supervision globale, statistiques et catalogue.',
-                  'الدخول ببريد الإدارة فقط: إدارة المستخدمين، الإشراف الشامل، إحصائيات المبيعات وإدارة الكتالوج.'
-                )}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => navigateToLoginWithCode('k.benali@naftal-service.dz', 'directeur')}
-              className="w-full py-2.5 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-[13px] font-semibold hover:brightness-95 cursor-pointer transition"
-            >
-              {pick('Connexion Directeur (E-mail)', 'دخول المدير (بالبريد الإلكتروني)')}
-            </button>
-          </article>
-        </div>
-      </section>
-
-      {/* Featured Products */}
-      <section className="flex flex-col gap-5">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h2 className="font-headline text-[24px] font-semibold text-brand-navy">
-              {pick('Produits populaires', 'المنتجات الأكثر طلباً')}
-            </h2>
-            <p className="font-body text-[14px] text-light-on-surface-variant">
-              {pick(
-                "Sélection immédiate issue de l'inventaire comparé CDS 2278.",
-                'مجموعة مختارة مباشرة من الجرد المقارن للمركز التجاري CDS 2278.'
+                'Aperçu représentatif des quatre principales gammes disponibles immédiatement.',
+                'عرض مختار من الفئات الأربع الرئيسية المتوفرة في المخزون.'
               )}
             </p>
           </div>
           <button
             type="button"
             onClick={() => go('catalogue')}
-            className="inline-flex items-center gap-1 font-label text-[14px] font-semibold text-brand-navy hover:text-light-secondary whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1.5 font-label text-[14px] font-semibold text-brand-navy hover:text-light-secondary whitespace-nowrap cursor-pointer transition-colors"
           >
             <span>
               {pick(`Voir les ${products.length} produits`, `عرض جميع المنتجات (${products.length})`)}
@@ -463,11 +492,11 @@ export const AccueilView: React.FC = () => {
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
-          {products.slice(0, 6).map((p) => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch">
+          {featuredProducts.map((p) => (
             <article
               key={p.id}
-              className="h-full rounded-lg bg-light-surface-container-lowest border border-light-outline-variant overflow-hidden flex flex-col hover:border-brand-navy transition-colors"
+              className="group h-full rounded-xl bg-light-surface-container-lowest border border-light-outline-variant overflow-hidden flex flex-col hover:border-brand-navy transition-colors"
             >
               <button
                 type="button"
@@ -481,26 +510,29 @@ export const AccueilView: React.FC = () => {
                   refCode={p.ref}
                   icon={p.icon}
                   image={p.image}
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                 />
               </button>
-              <div className="p-5 flex-1 flex flex-col gap-3">
+              <div className="p-4 flex-1 flex flex-col gap-3">
                 <div className="flex-1 flex flex-col gap-1">
-                  <h3 className="font-headline text-[18px] font-semibold text-light-on-surface">
+                  <div className="font-label text-[11px] font-semibold uppercase tracking-wide text-light-on-surface-variant">
+                    {trCat(p.cat, lang)}
+                  </div>
+                  <h3 className="font-headline text-[16px] font-semibold text-light-on-surface leading-snug line-clamp-2">
                     {p.nom}
                   </h3>
-                  <p className="font-body text-[12px] text-light-on-surface-variant">
-                    {trCat(p.cat, lang)} · {pick('Réf.', 'المرجع')} <span dir="ltr">{p.ref}</span>
+                  <p className="font-mono text-[11px] text-light-on-surface-variant mt-0.5" dir="ltr">
+                    {p.ref}
                   </p>
                 </div>
                 <div className="pt-3 border-t border-light-outline-variant flex items-center justify-between gap-2">
-                  <span className="font-mono text-[14px] font-semibold text-brand-navy tabular-nums">
+                  <span className="font-mono text-[14px] font-bold text-brand-navy tabular-nums">
                     {fmtDA(p.prix)}
                   </span>
                   <button
                     type="button"
                     onClick={() => go('produit-detail', { productId: p.id })}
-                    className="px-3.5 py-1.5 rounded bg-brand-navy text-light-on-primary font-label text-[12px] font-semibold hover:bg-light-primary whitespace-nowrap cursor-pointer transition-colors"
+                    className="px-3.5 py-1.5 rounded-md bg-brand-navy text-light-on-primary font-label text-[12px] font-semibold hover:bg-light-primary whitespace-nowrap cursor-pointer transition-colors"
                   >
                     {t('viewBtn')}
                   </button>
@@ -508,6 +540,118 @@ export const AccueilView: React.FC = () => {
               </div>
             </article>
           ))}
+        </div>
+      </section>
+
+      {/* Onboarding & Role Access Section */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+        <div className="lg:col-span-5 flex flex-col gap-5">
+          <div>
+            <h2 className="font-headline text-[24px] sm:text-[28px] font-bold tracking-tight text-brand-navy">
+              {pick('Comment accéder au portail', 'كيف تحصل على حساب الدخول')}
+            </h2>
+            <p className="font-body text-[14px] text-light-on-surface-variant mt-1.5 leading-relaxed">
+              {pick(
+                "L'accès aux commandes et aux outils professionnels est réservé aux comptes autorisés afin de garantir la fiabilité des transactions.",
+                'يقتصر الولوج إلى الطلبيات والأدوات المهنية على الحسابات المعتمدة لضمان موثوقية وأمان جميع المعاملات.'
+              )}
+            </p>
+          </div>
+
+          <ol className="flex flex-col divide-y divide-light-outline-variant border-y border-light-outline-variant">
+            {onboardingSteps.map((step) => (
+              <li key={step.num} className="py-4 flex items-start gap-4">
+                <span className="font-mono text-[13px] font-bold text-brand-gold tabular-nums pt-0.5 shrink-0">
+                  {step.num}.
+                </span>
+                <div>
+                  <h3 className="font-headline text-[15px] font-bold text-brand-navy">
+                    {step.title}
+                  </h3>
+                  <p className="font-body text-[13px] text-light-on-surface-variant mt-1 leading-relaxed">
+                    {step.desc}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        <div className="lg:col-span-7 flex flex-col gap-4">
+          <div className="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant overflow-hidden divide-y divide-light-outline-variant">
+            {accessSpaces.map((space) => (
+              <div
+                key={space.mode}
+                className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              >
+                <div className="flex items-start gap-4 min-w-0">
+                  <div className="w-11 h-11 rounded-lg bg-light-surface-container-low border border-light-outline-variant flex items-center justify-center text-brand-navy shrink-0">
+                    <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
+                      {space.icon}
+                    </span>
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                      <h3 className="font-headline text-[17px] font-bold text-brand-navy">
+                        {space.title}
+                      </h3>
+                      <span className="font-label text-[12px] font-semibold text-light-on-surface-variant">
+                        {space.method}
+                      </span>
+                    </div>
+                    <p className="font-body text-[13px] text-light-on-surface-variant mt-1 leading-relaxed">
+                      {space.desc}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigateToLoginWithCode('', space.mode)}
+                  className={`px-5 py-2.5 rounded-lg font-label text-[13px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition ${
+                    space.primary
+                      ? 'bg-light-secondary-container text-light-on-secondary-container hover:brightness-95'
+                      : 'border border-brand-navy text-brand-navy hover:bg-brand-navy hover:text-light-on-primary'
+                  }`}
+                >
+                  {space.cta}
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Quiet Final Action Band */}
+      <section className="rounded-xl bg-light-surface-container-low border border-light-outline-variant p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
+        <div className="max-w-xl">
+          <h2 className="font-headline text-[20px] sm:text-[22px] font-bold text-brand-navy text-balance">
+            {pick(
+              'Prêt à consulter les tarifs officiels CDS 2278 ?',
+              'هل أنت جاهز للاطلاع على الأسعار الرسمية CDS 2278؟'
+            )}
+          </h2>
+          <p className="font-body text-[14px] text-light-on-surface-variant mt-1">
+            {pick(
+              'Accédez librement au catalogue complet ou connectez-vous à votre espace dédié.',
+              'تصفح الكتالوج الكامل بحرية أو سجل الدخول إلى فضائك المخصص.'
+            )}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={() => go('catalogue')}
+            className="px-5 py-2.5 rounded-lg bg-brand-navy text-light-on-primary font-label text-[13px] font-semibold hover:bg-light-primary whitespace-nowrap cursor-pointer transition-colors"
+          >
+            {pick('Ouvrir le catalogue', 'فتح الكتالوج')}
+          </button>
+          <button
+            type="button"
+            onClick={() => navigateToLoginWithCode('', 'client')}
+            className="px-5 py-2.5 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest text-brand-navy font-label text-[13px] font-semibold hover:border-brand-navy whitespace-nowrap cursor-pointer transition-colors"
+          >
+            {pick('Connexion', 'تسجيل الدخول')}
+          </button>
         </div>
       </section>
     </PublicShell>

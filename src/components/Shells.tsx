@@ -76,14 +76,18 @@ export const PublicShell: React.FC<{ children: React.ReactNode }> = ({ children 
   const navLinks: Array<[Route, string, boolean]> = [
     ['accueil', t('navHome'), route === 'accueil'],
     ['catalogue', t('navCatalog'), route === 'catalogue' || route === 'produit-detail'],
-    ['localites', t('navLocalites'), route === 'localites'],
-    ['depots', t('navDepots'), route === 'depots'],
-    ['suivi', t('navTrack'), route === 'suivi'],
   ];
+  if (user.authenticated && isStaffRole(user.role)) {
+    navLinks.push(['localites', t('navLocalites'), route === 'localites']);
+    navLinks.push(['depots', t('navDepots'), route === 'depots']);
+  }
+  if (user.authenticated && (user.role === 'Client' || isStaffRole(user.role))) {
+    navLinks.push(['suivi', t('navTrack'), route === 'suivi']);
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-light-surface text-light-on-surface">
-      <header className="no-print bg-brand-navy text-light-on-primary sticky top-0 z-30 border-b border-light-primary-container">
+      <header className="no-print bg-brand-navy text-light-on-primary sticky top-0 z-30 border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
           <button
             type="button"
@@ -96,17 +100,17 @@ export const PublicShell: React.FC<{ children: React.ReactNode }> = ({ children 
             </span>
           </button>
 
-          <nav aria-label={t('navPublicMenuAria')} className="hidden lg:flex items-center gap-1">
+          <nav aria-label={t('navPublicMenuAria')} className="hidden lg:flex items-center gap-6">
             {navLinks.map(([id, label, active]) => (
               <button
                 key={id}
                 type="button"
                 aria-current={active ? 'page' : undefined}
                 onClick={() => navigate(id)}
-                className={`px-3 py-2 rounded text-[13px] font-label font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                className={`relative py-5 text-[13px] font-label font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   active
-                    ? 'bg-light-primary text-brand-gold'
-                    : 'text-light-on-primary hover:bg-light-primary'
+                    ? 'text-brand-gold after:absolute after:bottom-0 after:inset-x-0 after:h-0.5 after:bg-brand-gold'
+                    : 'text-light-on-primary/85 hover:text-light-on-primary'
                 }`}
               >
                 {label}
@@ -265,10 +269,29 @@ export const PublicShell: React.FC<{ children: React.ReactNode }> = ({ children 
         {children}
       </main>
 
-      <footer className="no-print border-t border-light-outline-variant bg-light-surface-container-lowest py-5 sm:py-6">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-start text-[12px] text-light-on-surface-variant">
-          <span>{t('publicFooterLegal')}</span>
-          <div className="flex flex-wrap items-center justify-center gap-4 shrink-0">
+      <footer className="no-print border-t border-light-outline-variant bg-light-surface-container-lowest py-6 sm:py-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-start text-[12px] text-light-on-surface-variant">
+          <div className="flex items-center gap-2.5">
+            <BrandLogo className="w-6 h-6 rounded-full object-cover shrink-0" />
+            <span>{t('publicFooterLegal')}</span>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-5 shrink-0">
+            <button
+              type="button"
+              onClick={() => navigate('catalogue')}
+              className="font-label font-semibold text-light-on-surface-variant hover:text-brand-navy cursor-pointer transition-colors"
+            >
+              {t('navCatalog')}
+            </button>
+            {!user.authenticated && (
+              <button
+                type="button"
+                onClick={() => navigate('connexion')}
+                className="font-label font-semibold text-light-on-surface-variant hover:text-brand-navy cursor-pointer transition-colors"
+              >
+                {t('navLoginShort')}
+              </button>
+            )}
             <a
               href="/assets/aistudio/loogo_79785eef.jpeg"
               download="naftal-service-logo.jpeg"
@@ -276,13 +299,15 @@ export const PublicShell: React.FC<{ children: React.ReactNode }> = ({ children 
             >
               {t('downloadLogo')}
             </a>
-            <button
-              type="button"
-              onClick={() => navigate('schema')}
-              className="font-label font-semibold text-brand-navy hover:underline cursor-pointer"
-            >
-              {t('systemArchLink')}
-            </button>
+            {user.authenticated && user.role === 'Administrateur' && (
+              <button
+                type="button"
+                onClick={() => navigate('schema')}
+                className="font-label font-semibold text-brand-navy hover:underline cursor-pointer"
+              >
+                {t('systemArchLink')}
+              </button>
+            )}
           </div>
         </div>
       </footer>

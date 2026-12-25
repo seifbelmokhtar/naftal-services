@@ -22,7 +22,6 @@ import {
   filterNotificationsForUser,
   isRouteAllowedForRole,
   isStaffRole,
-  INTERNAL_ROUTES,
 } from '../utils/rbac';
 
 export { isRouteAllowedForRole };
@@ -271,7 +270,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const initialHash = typeof window !== 'undefined' ? parseRouteHash(window.location.hash) : {};
   const [route, setRoute] = useState<Route>(() => {
     if (!initialHash.route) return 'accueil';
-    if (INTERNAL_ROUTES.includes(initialHash.route) && !getStoredToken()) {
+    if (!getStoredToken() && !isRouteAllowedForRole('Visiteur', initialHash.route)) {
       return 'connexion';
     }
     return initialHash.route;
@@ -402,7 +401,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             if (active) {
               setAuthToken(null);
               setData(createVisitorState());
-              if (INTERNAL_ROUTES.includes(route)) {
+              if (!isRouteAllowedForRole('Visiteur', route)) {
                 setRoute('connexion');
                 syncHash('connexion');
               }
@@ -450,7 +449,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (options?.category !== undefined) setCatalogCategory(options.category);
       setProductEditMode(Boolean(nextRoute === 'produit-detail' && options?.edit));
 
-      if (INTERNAL_ROUTES.includes(nextRoute) && !data.user.authenticated) {
+      if (!data.user.authenticated && !isRouteAllowedForRole('Visiteur', nextRoute)) {
         const lang = getStoredLang();
         showToast(translate(lang, 'toastLoginRequired'), 'warning');
         setRoute('connexion');
@@ -500,7 +499,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (!parsed.route) return;
       if (parsed.productId !== undefined) setSelectedProductId(parsed.productId);
       if (parsed.orderId !== undefined) setSelectedOrderId(parsed.orderId);
-      if (INTERNAL_ROUTES.includes(parsed.route) && !data.user.authenticated) {
+      if (!data.user.authenticated && !isRouteAllowedForRole('Visiteur', parsed.route)) {
         setRoute('connexion');
         return;
       }
